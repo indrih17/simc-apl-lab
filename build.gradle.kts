@@ -1,3 +1,5 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
+
 plugins {
     java
     id("org.jetbrains.intellij.platform") version "2.20.1"
@@ -46,6 +48,15 @@ intellijPlatform {
         }
     }
     pluginVerification {
-        ides { create(org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.IntellijIdea, "2026.2.4") }
+        ides {
+            val target = providers.gradleProperty("verifyIde").orElse("IntellijIdea").get()
+            val product = when (target) {
+                "PyCharm" -> IntelliJPlatformType.PyCharm
+                "CLion" -> IntelliJPlatformType.CLion
+                "IntellijIdea" -> IntelliJPlatformType.IntellijIdea
+                else -> error("Unknown verification target: $target")
+            }
+            create(product, if (target == "IntellijIdea") "2026.2.4" else "2026.2")
+        }
     }
 }

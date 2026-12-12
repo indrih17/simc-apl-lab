@@ -19,7 +19,11 @@ jobs:
           path: build/preview/quick.png
           if-no-files-found: error
   windows:
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ide: [IntellijIdea, PyCharm, CLion]
+    timeout-minutes: 40
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
@@ -36,8 +40,9 @@ jobs:
           .\tests\Smoke.ps1
       - name: Build plugin and run JetBrains Plugin Verifier
         shell: pwsh
-        run: .\gradlew.bat --info buildPlugin verifyPlugin
+        run: .\gradlew.bat --info buildPlugin verifyPlugin -PverifyIde=${{ matrix.ide }}
       - name: Package clean templates
+        if: matrix.ide == 'IntellijIdea'
         shell: pwsh
         run: |
           $zip = Get-ChildItem build/distributions/*.zip | Select-Object -First 1
@@ -50,6 +55,7 @@ jobs:
           Copy-Item $jar.FullName SimCTools/SimCReports.jar
           .\Package.ps1
       - uses: actions/upload-artifact@v6
+        if: matrix.ide == 'IntellijIdea'
         with:
           name: SimC-APL-Lab
           path: |
