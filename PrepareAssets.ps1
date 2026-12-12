@@ -22,3 +22,4 @@ New-Item -ItemType Directory -Force (Join-Path $Destination 'META-INF') | Out-Nu
 Copy-Item src/viewer/plugin.xml (Join-Path $Destination 'META-INF/plugin.xml') -Force
 
 Copy-Item src/viewer/pluginIcon.svg (Join-Path $Destination 'META-INF/pluginIcon.svg') -Force
+Copy-Item LICENSE,THIRD_PARTY.md (Join-Path $Destination "META-INF") -Force

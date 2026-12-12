@@ -1,15 +1,28 @@
+<img src="src/viewer/pluginIcon.svg" width="56" alt="">
+
 # SimC APL Lab
 
-Edit a SimulationCraft action list, run several fights and compare total and priority DPS in IntelliJ IDEA. Your files stay local. Bring your own Windows SimulationCraft CLI.
+**Compare a change to your SimulationCraft action list across several fights with one run.** Edit ordinary `.simc` files in IntelliJ IDEA, or run the same suite from Windows without an IDE.
+
+[First run](#first-run-in-intellij-idea) · [Standalone Windows](#standalone-windows) · [Scenarios](#composition) · [Build from source](#build-and-verification)
+
+![Quick report comparing Guardian Druid rotations on one target, five targets and a dungeon route](docs/quick.png)
+
+In this demo, prioritizing Thrash raised total dungeon DPS by 1.42% while priority DPS fell by 8.55%. The two metrics answer different questions. Check both before keeping a change. These figures come from a short run with teaching profiles, not a gearing or rotation recommendation.
 
 ## First run in IntelliJ IDEA
 
-1. In IDEA 2026.2 on Windows, open **Settings > Plugins > Gear > Install Plugin from Disk**. Select **SimCReports.jar**. Restart if prompted.
-2. Choose **File > New > Project > SimC APL Lab** and pick a fresh folder. Confirm the suggested SimulationCraft CLI or browse to your own simc.exe.
-3. Leave the import field empty for the Guardian Druid demo. Click **Create**, then run **SimC Quick**. The report opens on the right. Click a scenario for the full SimulationCraft report.
-4. Edit Suite/apl.simc and rerun. Use **SimC Full** for longer runs. Add variants in Suite/comparisons.simc.
+**Windows · IntelliJ IDEA 2026.2 · SimulationCraft CLI**
 
-The plugin also highlights ordinary .simc files outside a Lab project. No engine is needed for editing. Import copies an action list into a new workspace and keeps the demo characters. For a different spec, update the characters and comparisons before running.
+1. Open **Settings > Plugins > Gear > Install Plugin from Disk**. Select `SimCReports.jar` from the Windows package or the plugin ZIP from a verified build. Restart if prompted.
+2. Choose **File > New > Project > SimC APL Lab**. Pick a fresh folder and select `simc.exe`. You can also choose it on your first run.
+3. Leave the import field empty for the Guardian Druid demo. Click **Create**, then run **SimC Quick**. Click a scenario in the report to inspect its detailed breakdown.
+4. Edit `Suite/apl.simc` and rerun. Use `Suite/comparisons.simc` to test variants side by side. Switch to **SimC Full** when you need more iterations.
+
+Only want syntax highlighting? Open any `.simc` file with the plugin installed. You can edit without setting up a project or installing the simulator.
+
+Import copies an action list into a new workspace and keeps the demo characters. For a different spec, update the characters and comparisons before running.
+
 
 ### Get SimulationCraft
 
@@ -22,6 +35,15 @@ Open **Tools > SimulationCraft Engine**. A project override wins over the defaul
 Point the plugin at your build output once. Replace the executable and its supporting files between runs. The next run opens the current file at that path. The report shows a 12-character SHA-256 prefix alongside the SimC version. Each scenario command file records the full digest and executable path. If the engine is missing, Quick and Full open a chooser. Select the executable and click Run Quick or Run Full to continue the pending run. Cancel leaves paths unchanged. Replacing a missing project override affects that project only.
 
 **Existing 1.1 projects** can keep their files. Open Tools > SimulationCraft Engine and click OK to add native configurations. If the old shell configurations already own the names SimC Quick and SimC Full, use **APL Lab Quick** and **APL Lab Full**. The older shell launchers use the standalone selection rules. Set report_viewer=idea for the integrated panel.
+
+## Updating a project
+
+Install the newer plugin over the existing one. Keep your project folder. On the first native Quick or Full run, the plugin checks the workspace format independently of the plugin version.
+
+For a standard format 1 project with legacy settings, the plugin asks before changing anything. It replaces scenario entries named `etc` with `etc.` and appends `report_viewer=idea` only if missing. It preserves disabled rows and comments. Cancel stops the run. Compatible projects require no edits.
+
+The backup in `reports/backup-schema-1-*/` contains the exact previous `settings.txt` and `apl-lab.marker`. To restore them, close the project and copy both files back to `Suite/` and `SimCTools/` respectively. If the project uses `config.local.ini` or custom settings paths, review those two settings manually. Standalone runs never migrate files.
+
 
 ## Standalone Windows
 
@@ -68,6 +90,10 @@ The plugin highlights action lists, expressions, profiles and raid events by syn
 The summary shows Total DPS and Priority DPS together. A dash means the metric is unavailable. The variant tables compare named copies against the baseline within each scenario. A color indicates direction only. The reported confidence half-width is for each mean. Quick is for diagnostics. Review the engine warnings and use repeated controlled runs before accepting small differences.
 
 Each run saves the summary, full scenario reports, engine JSON, commands, logs, a copy of the inputs and the Git revision when available. Do not share generated reports without reviewing them for personal information.
+
+## Distribution
+
+See [LICENSE](LICENSE) and [third-party notes](THIRD_PARTY.md) before sharing builds.
 
 ## Build and verification
 

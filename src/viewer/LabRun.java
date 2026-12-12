@@ -68,7 +68,7 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
                 JPanel row = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
                 row.add(new JLabel("Simulation mode"));
                 row.add(mode);
-                JButton choose = new JButton("SimulationCraft Engine…");
+                JButton choose = new JButton("SimulationCraft Engine...");
                 choose.addActionListener(e -> EngineSettings.show(getProject()));
                 row.add(choose);
                 return row;

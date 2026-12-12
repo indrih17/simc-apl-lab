@@ -1,5 +1,8 @@
 name: Build and verify APL Lab
 on: [push, pull_request, workflow_dispatch]
+concurrency:
+  group: apl-lab-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -16,6 +19,7 @@ jobs:
           path: build/preview/quick.png
           if-no-files-found: error
   windows:
+    timeout-minutes: 30
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v6
@@ -32,7 +36,7 @@ jobs:
           .\tests\Smoke.ps1
       - name: Build plugin and run JetBrains Plugin Verifier
         shell: pwsh
-        run: .\gradlew.bat buildPlugin verifyPlugin
+        run: .\gradlew.bat --info buildPlugin verifyPlugin
       - name: Package clean templates
         shell: pwsh
         run: |

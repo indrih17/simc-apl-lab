@@ -4,7 +4,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force $OutDir|Out-Null
 $version=([xml](Get-Content "$PSScriptRoot/src/viewer/plugin.xml" -Raw)).'idea-plugin'.version
 $shared=@(
- 'Quick.cmd','Full.cmd','README.md','.gitignore','.gitattributes',
+ 'Quick.cmd','Full.cmd','README.md','docs/quick.png','src/viewer/pluginIcon.svg','LICENSE','THIRD_PARTY.md','gradle/LICENSE','gradle/NOTICE','.gitignore','.gitattributes',
  '.run/SimC_Quick.run.xml','.run/SimC_Full.run.xml',
  'SimCTools/config.ini','SimCTools/apl-lab.marker',
  'Suite/settings.txt','Suite/apl.simc','Suite/comparisons.simc',
@@ -13,7 +13,7 @@ $shared=@(
  'Suite/scenarios/M+.simc',
  'examples/Frost/config.ini','examples/Frost/frost.simc','examples/Frost/apl.simc','examples/Frost/comparisons.simc'
 )
-$src=@('src/SuiteRun.cs','src/report.html','src/viewer/EngineSettings.java','src/viewer/LabFiles.java','src/viewer/WorkspaceUpgrade.java','tests/UpgradeTest.java','src/viewer/LabRun.java','src/viewer/LabWizard.java','src/viewer/Reports.java','src/viewer/Simc.java','tests/SimcTest.java','src/viewer/plugin.xml','src/viewer/pluginIcon.svg','tests/Preview.ps1','tests/quick-demo.json',
+$src=@('src/SuiteRun.cs','src/report.html','src/viewer/EngineSettings.java','src/viewer/LabFiles.java','src/viewer/WorkspaceUpgrade.java','tests/UpgradeTest.java','src/viewer/LabRun.java','src/viewer/LabWizard.java','src/viewer/Reports.java','src/viewer/Simc.java','tests/SimcTest.java','src/viewer/plugin.xml','tests/Preview.ps1','tests/quick-demo.json',
  'build.gradle.kts','settings.gradle.kts','gradlew','gradlew.bat','gradle/wrapper/gradle-wrapper.jar','gradle/wrapper/gradle-wrapper.properties',
  'PrepareAssets.ps1','tests/LabFilesTest.java','tests/Plugin.ps1','tests/ExternalEngine.ps1','Build.cmd','BuildPlugin.ps1','Package.ps1','tests/Smoke.ps1','tests/report.cjs','.github/workflows/check.yml')
 function New-LabArchive([string]$kind,[string[]]$items){

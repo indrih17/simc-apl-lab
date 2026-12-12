@@ -23,7 +23,7 @@ java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 
 val assets = layout.buildDirectory.dir("generated/labAssets")
 val prepareAssets by tasks.registering(Exec::class) {
-    inputs.files("Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/report.html",
+    inputs.files("LICENSE", "THIRD_PARTY.md", "Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/report.html",
         "src/viewer/plugin.xml", "src/viewer/pluginIcon.svg", "SimCTools/config.ini", "SimCTools/apl-lab.marker", ".gitignore")
     inputs.dir("Suite")
     outputs.dir(assets)

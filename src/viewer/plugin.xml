@@ -2,9 +2,10 @@
   <id>lab.simc.reports</id>
   <name>SimC APL Lab</name>
   <version>1.3.0-beta.1</version>
-  <vendor>APL Lab</vendor>
+  <vendor url="https://github.com/indrih17/simc-apl-lab">APL Lab</vendor>
   <idea-version since-build="262" until-build="262.*"/>
   <description>Create a Windows SimulationCraft workspace, edit .simc files with syntax highlighting, run Quick and Full comparisons and browse reports in a dockable panel. Requires an external SimulationCraft CLI.</description>
+  <change-notes><![CDATA[<ul><li>Detect legacy settings before Quick or Full and offer a backup before updating.</li><li>Preserve custom action lists, disabled scenarios and user-defined timers.</li></ul>]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.jcef</depends>
   <extensions defaultExtensionNs="com.intellij">
@@ -24,7 +25,7 @@
     <listener class="lab.simc.Reports" topic="com.intellij.execution.ExecutionListener"/>
   </projectListeners>
   <actions>
-    <action id="SimcLab.Engine" class="lab.simc.EngineSettings" text="SimulationCraft Engine…">
+    <action id="SimcLab.Engine" class="lab.simc.EngineSettings" text="SimulationCraft Engine...">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </action>
     <action id="SimcLab.Latest" class="lab.simc.Reports$Latest" text="Open Latest APL Lab Report"/>
