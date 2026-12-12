@@ -12,7 +12,7 @@ function Require-Lab($ok,$msg){if(!$ok){throw $msg}}
 function Invoke-Lab([string]$mode,[int]$expected=0){
   & .\SimCTools\SuiteRun.exe $mode --no-open >output.log 2>error.log
   if($LASTEXITCODE -ne $expected){throw (Get-Content error.log -Raw)}
-  if($expected){return}
+  if($expected){$global:LASTEXITCODE=0;return}
   $dir=(Get-ChildItem reports -Directory|Where-Object Name -Match '^\d'|Sort-Object Name -Descending|Select-Object -First 1).FullName
   Require-Lab (Test-Path "$dir\index.html") 'No summary'
   if(Test-Path "$dir\Suite\scenarios\M+.simc"){Require-Lab ((Get-FileHash "$dir\Suite\scenarios\M+.simc").Hash -eq (Get-FileHash "Suite\scenarios\M+.simc").Hash) 'Route snapshot mismatch'}

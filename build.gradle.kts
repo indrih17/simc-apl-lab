@@ -36,7 +36,7 @@ sourceSets.main {
     resources.srcDir(assets)
 }
 tasks.processResources { dependsOn(prepareAssets) }
-tasks.patchPluginXml { dependsOn(prepareAssets) }
+tasks.patchPluginXml { inputFile.set(layout.projectDirectory.file("src/viewer/plugin.xml")) }
 
 intellijPlatform {
     pluginConfiguration {
