@@ -2,19 +2,23 @@
 
 # SimC APL Lab
 
-**Compare a change to your SimulationCraft action list across several fights with one run.** Edit ordinary `.simc` files in IntelliJ IDEA, or run the same suite from Windows without an IDE.
+**Compare a change to your SimulationCraft action list across several fights with one run.** Edit ordinary `.simc` files in a compatible JetBrains IDE, or run the same suite from Windows without an IDE.
 
-[First run](#first-run-in-intellij-idea) · [Standalone Windows](#standalone-windows) · [Scenarios](#composition) · [Build from source](#build-and-verification)
+[First run](#first-run-in-a-jetbrains-ide) · [Standalone Windows](#standalone-windows) · [Scenarios](#composition) · [Build from source](#build-and-verification)
 
 ![Quick report comparing Guardian Druid rotations on one target, five targets and a dungeon route](docs/quick.png)
 
 In this demo, prioritizing Thrash raised total dungeon DPS by 1.42% while priority DPS fell by 8.55%. The two metrics answer different questions. Check both before keeping a change. These figures come from a short run with teaching profiles, not a gearing or rotation recommendation.
 
-## First run in IntelliJ IDEA
+## First run in a JetBrains IDE
 
-**Windows · IntelliJ IDEA 2026.2 · SimulationCraft CLI**
+**Windows · IntelliJ Platform 2026.2 (build 262.*) with JCEF · SimulationCraft CLI for simulations**
 
-1. Open **Settings > Plugins > Gear > Install Plugin from Disk**. Select `SimCReports.jar` from the Windows package or the plugin ZIP from a verified build. Restart if prompted.
+Use the same plugin in any compatible JetBrains IDE. The plugin requires the shared platform and the embedded browser module (JCEF). It has no Java or product-specific plugin dependency. The [automated checks](https://github.com/indrih17/simc-apl-lab/actions/workflows/check.yml) sample IntelliJ IDEA, PyCharm and CLion. Other products may also work. Project creation menus can vary by IDE.
+
+[Download SimCReports.jar for Windows (1.3.0 Beta 1)](https://github.com/indrih17/simc-apl-lab/releases/download/v1.3.0-beta.1/SimCReports.jar)
+
+1. Open **Settings > Plugins > Gear > Install Plugin from Disk**. Select the downloaded `SimCReports.jar` or the plugin ZIP from a verified build. Restart if prompted.
 2. Choose **File > New > Project > SimC APL Lab**. Pick a fresh folder and select `simc.exe`. You can also choose it on your first run.
 3. Leave the import field empty for the Guardian Druid demo. Click **Create**, then run **SimC Quick**. Click a scenario in the report to inspect its detailed breakdown.
 4. Edit `Suite/apl.simc` and rerun. Use `Suite/comparisons.simc` to test variants side by side. Switch to **SimC Full** when you need more iterations.
@@ -112,9 +116,9 @@ The Gradle path requires JDK 25 and network access. Run **.\gradlew.bat buildPlu
 
 ## Manual acceptance checks
 
-- Install the JAR in a fresh IDEA 262 profile. Open a .simc file outside a Lab and check syntax colors, Ctrl+/, folding and matching names.
+- Install the JAR in a fresh build 262 IDE profile. Open a .simc file outside a Lab and check syntax colors, Ctrl+/, folding and matching names.
 - Create a Lab in a new folder. Confirm the APL opens, no SDK is required, Quick is selected and the panel shows 1T, 5T and M+.
-- Open a detail report, restart IDEA and verify both Quick and Full retain their modes.
+- Open a detail report, restart the IDE and verify both Quick and Full retain their modes.
 - With no engine, cancel Quick and confirm no simulation starts. Retry, open the download link and select a CLI build. Confirm a single Quick run starts. Repeat with Full and a missing project override.
 - Choose a different engine for one project. Compare the hash in both projects, clear the override and rerun.
 - Open a 1.1 workspace, save engine settings and check the new run configurations alongside the originals.
