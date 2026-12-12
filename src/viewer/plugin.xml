@@ -1,10 +1,20 @@
-<idea-plugin>
+<idea-plugin url="https://github.com/indrih17/simc-apl-lab">
   <id>lab.simc.reports</id>
   <name>SimC APL Lab</name>
-  <version>1.3.0-beta.1</version>
+  <version>1.3.0</version>
   <vendor url="https://github.com/indrih17/simc-apl-lab">APL Lab</vendor>
   <idea-version since-build="262" until-build="262.*"/>
-  <description>Create a Windows SimulationCraft workspace, edit .simc files with syntax highlighting, run Quick and Full comparisons and browse reports in a dockable panel. Requires an external SimulationCraft CLI.</description>
+  <description><![CDATA[
+    <p>Edit and compare SimulationCraft action priority lists (APLs) on Windows.</p>
+    <ul>
+      <li>Open any .simc file for syntax highlighting, folding and matching references.</li>
+      <li>Create a workspace with a Guardian Druid example or import your own action list.</li>
+      <li>Run Quick or Full simulations across target counts, fight durations and a dungeon route.</li>
+      <li>Compare total DPS and priority target DPS in the APL Lab panel.</li>
+    </ul>
+    <p>To start, choose File &gt; New &gt; Project &gt; SimC APL Lab. Simulations use the bundled Windows runner and your own SimulationCraft CLI (simc.exe). Change the executable under Tools &gt; SimulationCraft Engine. Editing works without the simulator.</p>
+    <p><a href="https://github.com/indrih17/simc-apl-lab#readme">Setup and examples</a> | <a href="https://github.com/indrih17/simc-apl-lab/issues">Report an issue</a></p>
+  ]]></description>
   <change-notes><![CDATA[<ul><li>Detect legacy settings before Quick or Full and offer a backup before updating.</li><li>Preserve custom action lists, disabled scenarios and user-defined timers.</li></ul>]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.jcef</depends>
