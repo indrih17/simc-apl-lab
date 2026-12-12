@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+:root{color-scheme:dark;--muted:#a3b6c8;--edge:#3c3d40;--teal:#69e3cb;--ink:#edf5fa}
+*{box-sizing:border-box}body{margin:0 auto;background:#1a1b1d;color:var(--ink);font:14px/1.45 "Segoe UI",sans-serif;max-width:1450px;padding:24px}
+header,nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:17px;margin:22px 0 8px}small,.sub{color:var(--muted);font-size:12px}small{display:block}
+.mode{background:#343538;padding:5px 10px;border-radius:6px;color:#99e7ed;font-weight:600}
+nav{margin:18px 0;align-items:stretch}article{border:1px solid var(--edge);background:#252629;border-radius:10px;padding:14px;min-width:0;flex:1 1 175px;overflow-wrap:anywhere}
+article a{font-size:18px;font-weight:700}a,.up{color:var(--teal)}a{text-decoration:none}a:hover{text-decoration:underline}
+.scroll{overflow:auto;border:1px solid var(--edge);border-radius:8px}table{width:100%;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:10px;border-bottom:1px solid var(--edge);vertical-align:top;white-space:nowrap}thead th{background:#303135;position:sticky;top:0;z-index:2}tbody tr:nth-child(even){background:#212225}
+tr:hover td{background:#38393d}th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere;white-space:normal;min-width:105px;max-width:280px;position:sticky;left:0;background:#28292c}thead th:first-child{z-index:3}
+.down{color:#ff9799}
+.sub{overflow-wrap:anywhere}
+@media(max-width:850px){body{padding:10px;font-size:13px}h1{font-size:21px}article{padding:9px}article{flex-basis:112px}nav{gap:6px}th,td{padding:6px}small,.sub{font-size:11px}td span{display:block}}
+#results td span{margin-left:8px;font-weight:600}#results tbody tr:first-child{background:#2b2c30}
+#results td:first-child,#results th:first-child{width:30%}
+#cards article{padding:10px 12px}#cards a{display:block;font-size:15px}#cards small{margin-top:3px}
+#meta{margin-top:4px}nav{margin:12px 0}h2{margin:16px 0 6px}
+@media(max-width:850px){#results td span{margin-left:0}#cards article{padding:7px}#cards a{font-size:13px}#results td,#results th{padding:6px 4px}#results td:first-child,#results th:first-child{width:26%;min-width:80px}h2{font-size:16px}h1{font-size:19px}#results small{font-size:10px}}
+</style>
+<body><header><div><h1 id="name"></h1></div><div class="mode" id="mode"></div></header>
+<p id="meta" class="sub"></p><nav id="cards"></nav>
+<div id="results"></div>
+<p class="sub" style="margin-top:9px">Δ vs baseline · ± confidence half-width · n samples · — unavailable</p>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const r=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id), esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
+const table=(cols,rows)=>'<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const specs=[...new Set(r.scenarios.map(s=>s.spec).filter(Boolean))];
+const label=r.name.replace(/^APL Lab(?: |$)/,'').trim();
+$('name').textContent=[specs.length===1?specs[0]:'',label].filter(Boolean).join(' · ')||'APL comparison';
+$('mode').textContent=r.id.split('-').pop().toUpperCase()+' · '+fmt(r.iterations)+' iterations';
+$('meta').textContent=r.id.slice(9,15).match(/../g).join(':')+' · '+r.threads+' threads per scenario · SimC '+r.scenarios[0].version+" / "+r.engineHash.slice(0,12);
+$('cards').innerHTML=r.scenarios.map(s=>{
+ const x=s.extras;
+ const stats=['crit','haste','mastery','versatility'].filter(k=>Number.isFinite(x[k+'_rating'])).map(k=>(k==='versatility'?'vers':k)+' '+fmt(x[k+'_rating']));
+ const gear=[x.trinket1,x.trinket2].filter(Boolean).map(t=>t.replaceAll('_',' '));
+ const lines=[[specs.length>1?s.spec:'',s.baseline,x.race==='none'?'':x.race].filter(Boolean).join(' · '),stats.join(' · '),gear.join(' + ')];
+ return '<article><a href="'+esc(s.id)+'.html" target="_blank" rel="noopener">'+esc(s.id)+' ↗ · '+fmt(s.duration)+' s'+(s.confidence?' · '+fmt(s.confidence*100,1)+'% CI':'')+'</a>'+lines.filter(Boolean).map(t=>'<small>'+esc(t)+'</small>').join('')+'</article>';
+}).join('');
+document.querySelectorAll('article a').forEach((a,i)=>a.onclick=e=>{if(window.labBridge){e.preventDefault();window.labBridge('open|'+r.id+'|'+r.scenarios[i].id)}});
+const delta=(a,b)=>{if(!Number.isFinite(a)||!(b>0))return '—';let d=100*(a/b-1);return '<span class="'+(d>0?'up':d<0?'down':'')+'">'+(d>0?'+':'')+d.toFixed(2)+'%</span>'};
+function summary(){
+ const names=[null,...new Set(r.scenarios.flatMap(s=>s.actors.slice(1).map(a=>a.name)))];
+ const cols=['Variant',...r.scenarios.map(s=>s.id)];
+ $('results').innerHTML=r.metrics.map(k=>{
+   const title=k==='dps'?'Total DPS':k==='prioritydps'?'Priority DPS':k.toUpperCase();
+   const rows=names.map(n=>[esc(n??'Baseline'),...r.scenarios.map(s=>{
+     const base=s.actors[0].values[k],v=(n===null?s.actors[0]:s.actors.slice(1).find(a=>a.name===n))?.values[k];
+     if(!v)return '—';
+     const change=n!==null&&base?.mean>0?delta(v.mean,base.mean):'';
+     const error=v.err==null?'':'± '+fmt(v.err,v.err<1?2:0)+' · ';
+     return '<b>'+fmt(v.mean)+'</b>'+change+'<small>'+error+'n='+fmt(v.n)+'</small>';
+   })]);
+   return '<h2>'+esc(title)+'</h2>'+table(cols,rows);
+ }).join('');
+}
+summary();
+</script></body></html>

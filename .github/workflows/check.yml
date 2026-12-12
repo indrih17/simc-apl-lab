@@ -1,0 +1,42 @@
+name: Build and verify APL Lab
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compile and check missing engine feedback
+        shell: pwsh
+        run: |
+          .\Build.cmd
+          if ($LASTEXITCODE) { throw 'Runner build failed' }
+          .\tests\Smoke.ps1
+      - name: Build plugin and run JetBrains Plugin Verifier
+        shell: pwsh
+        run: .\gradlew.bat buildPlugin verifyPlugin
+      - name: Package clean templates
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem build/distributions/*.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName build/unpacked
+          $jar = Get-ChildItem build/unpacked -Recurse -Filter '*.jar' | Where-Object {
+            $archive = [IO.Compression.ZipFile]::OpenRead($_.FullName)
+            try { $null -ne $archive.GetEntry('lab/assets/SuiteRun.exe') } finally { $archive.Dispose() }
+          }
+          if (@($jar).Count -ne 1) { throw 'Expected one plugin with the bundled runner' }
+          Copy-Item $jar.FullName SimCTools/SimCReports.jar
+          .\Package.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SimC-APL-Lab
+          path: |
+            build/distributions/*.zip
+            build/SimC-APL-Lab-*.zip
+            SimCTools/SimCReports.jar

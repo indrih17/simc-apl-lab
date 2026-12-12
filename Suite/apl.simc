@@ -1,0 +1,7 @@
+# Minimal teaching rotation. Replace with your own APL.
+actions.precombat=bear_form
+actions=auto_attack
+actions+=/mangle
+actions+=/thrash
+actions+=/moonfire,if=!dot.moonfire.ticking
+actions+=/swipe

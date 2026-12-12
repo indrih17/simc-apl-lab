@@ -1,0 +1,11 @@
+iterations_quick=100
+iterations_full=3000
+threads=auto
+
+scenarios=[
+    raid,
+    M+,
+    etc., # collects new scenarios automatically
+]
+
+report_viewer=idea

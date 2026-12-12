@@ -1,0 +1,51 @@
+plugins {
+    java
+    id("org.jetbrains.intellij.platform") version "2.20.1"
+}
+
+group = "lab.simc"
+version = "1.2.1"
+
+repositories {
+    mavenCentral()
+    intellijPlatform { defaultRepositories() }
+}
+
+dependencies {
+    intellijPlatform {
+        intellijIdea("2026.2.4")
+        bundledPlugin("com.intellij.modules.jcef")
+        pluginVerifier()
+    }
+}
+
+java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
+
+val assets = layout.buildDirectory.dir("generated/labAssets")
+val prepareAssets by tasks.registering(Exec::class) {
+    inputs.files("Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/report.html",
+        "src/viewer/plugin.xml", "SimCTools/config.ini", "SimCTools/apl-lab.marker", ".gitignore")
+    inputs.dir("Suite")
+    outputs.dir(assets)
+    outputs.file("SimCTools/SuiteRun.exe")
+    commandLine("pwsh", "-NoProfile", "-File", "PrepareAssets.ps1", "-Destination", assets.get().asFile)
+}
+
+sourceSets.main {
+    java.setSrcDirs(listOf("src/viewer"))
+    resources.srcDir(assets)
+}
+tasks.processResources { dependsOn(prepareAssets) }
+tasks.patchPluginXml { dependsOn(prepareAssets) }
+
+intellijPlatform {
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = "262"
+            untilBuild = "262.*"
+        }
+    }
+    pluginVerification {
+        ides { create(org.jetbrains.intellij.platform.gradle.IntelliJPlatformType.IntellijIdea, "2026.2.4") }
+    }
+}

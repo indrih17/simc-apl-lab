@@ -1,0 +1,14 @@
+/.idea/
+*.iml
+/reports/
+/SimCTools/*.exe
+/SimCTools/*.jar
+/build/
+*.local.ini
+*.local.simc
+*.local.txt
+*.zip
+
+/.gradle/
+/.intellijPlatform/
+/out/

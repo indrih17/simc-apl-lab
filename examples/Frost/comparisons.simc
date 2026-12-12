@@ -1,0 +1,4 @@
+# Deliberate downtime as a positive control.
+copy=Delayed_start
+actions=wait,sec=1,if=time<10
+actions+=/frostbolt

@@ -1,0 +1,5 @@
+copy=Thrash_first
+actions=auto_attack
+actions+=/thrash
+actions+=/mangle
+actions+=/swipe

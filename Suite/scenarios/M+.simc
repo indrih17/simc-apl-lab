@@ -1,0 +1,103 @@
+$(lab_character)=mythic_plus
+
+fixed_time=1
+max_time=1765
+vary_combat_length=0
+merge_enemy_priority_dmg=1
+# ------------ Бладласт по таймингам
+override.bloodlust=0
+# ------------ Обязательный invulnerable
+ignore_invulnerable_targets=1
+raid_events=invulnerable,duration=5160,cooldown=5160,retarget=1
+# ------ Пулл 1: 9 змеек, 2 хулигана, 2 жулика, 5 кастеров, 1 капитан, 1 стражник
+raid_events+=/adds,name=Felwyrm_1,count=9,first=18,duration=23,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Row_Hooligan_1,count=2,first=18,duration=35,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Street_Sneak_1,count=2,first=18,duration=55,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Felonious_Mage_1,count=5,first=18,duration=55,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Bribed_Captain_1,count=1,first=18,duration=37,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Bribed_Guard_1,count=1,first=18,duration=67,cooldown=5160,duration_stddev=1
+# ------ Пулл 2: 1 стражник, 4 хулигана, 4 змея, 2 мага, 2 сооблазнительницы
+raid_events+=/adds,name=Bribed_Guard_2,count=1,first=105,duration=45,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Row_Hooligan_2,count=4,first=105,duration=52,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Felwyrm_2,count=4,first=105,duration=28,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Felonious_Mage_2,count=2,first=105,duration=53,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Seductive_Sayaad_2,count=2,first=105,duration=55,cooldown=5160,duration_stddev=1
+# ------ Пулл 3: 1 биг змей, 4 хулигана, 2 жулика, 5 змей, спавн по 4 змеи каждые 20 секунд
+raid_events+=/adds,name=Massive_Felwyrm_3,count=1,first=193,duration=32,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Row_Hooligan_3,count=4,first=193,duration=51,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Street_Sneak_3,count=2,first=193,duration=62,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Felonious_Mage_3,count=2,first=193,duration=62,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Felwyrm_3,count=5,first=193,duration=33,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Tiny_Felwyrm_3_spawn_1,count=4,first=200,duration=15,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Tiny_Felwyrm_3_spawn_2,count=4,first=220,duration=15,cooldown=5160,duration_stddev=1
+# ------ Пулл 4: Грызунчик + 2 моба + 2 моба позже -> босс  
+raid_events+=/adds,name=Nibbles_4_1,count=1,first=295,duration=65,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Row_Hooligan_4_1,count=1,first=295,duration=25,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Street_Sneak_4_1,count=1,first=295,duration=45,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Row_Hooligan_4_2,count=1,first=350,duration=25,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Street_Sneak_4_2,count=1,first=350,duration=45,cooldown=5160,duration_stddev=1
+raid_events+=/vulnerable,name=BOSS_Kystia_4_1,first=360,duration=20,multiplier=0.2,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Nibbles_4_2,count=1,first=380,duration=70,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=BOSS_Kystia_4_2,count=1,first=450,duration=20,cooldown=5160,duration_stddev=1,type=add_boss
+# ------ Пулл 5: Босс + 8 мобов
+raid_events+=/adds,name=Adds_5,count=8,first=550,duration=35,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=BOSS_Zaen_5,count=1,first=560,duration=205,cooldown=5160,duration_stddev=1,type=add_boss
+# ------ Пулл 6: 1 шиварра, 2 импа, 2 фелхантера, 2 инвокера, 2 вратгарда
+# ------ Через ~20 сек допул: 1 имп, 2 фелхантера, 1 инвокер, 1 вратгард
+raid_events+=/adds,name=Shivan_Punisher_6,count=1,first=795,duration=55,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_6_1,count=2,first=795,duration=18,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Trained_Felhunter_6_1,count=2,first=795,duration=42,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Fel_Invoker_6_1,count=2,first=795,duration=50,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Wrathguard_Flayer_6_1,count=2,first=795,duration=42,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_6_2,count=1,first=815,duration=12,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Trained_Felhunter_6_2,count=2,first=815,duration=32,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Fel_Invoker_6_2,count=1,first=815,duration=38,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Wrathguard_Flayer_6_2,count=1,first=815,duration=32,cooldown=5160,duration_stddev=1
+# ------ Пулл 7: 12 мух, 2 вратгарда, 1 варлок
+raid_events+=/adds,name=Demon_Fly_7,count=12,first=865,duration=23,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Wrathguard_Flayer_7,count=2,first=865,duration=44,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Corrupted_Warlock_7,count=1,first=865,duration=55,cooldown=5160,duration_stddev=1
+# ------ Пулл 8: 8 мух, 2 сооблазнительницы, 2 фелхантера, 2 инвокера, 1 шиварра
+raid_events+=/adds,name=Demon_Fly_8,count=8,first=930,duration=22,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Seductive_Sayaad_8,count=2,first=930,duration=34,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Trained_Felhunter_8,count=2,first=930,duration=42,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Fel_Invoker_8,count=2,first=930,duration=50,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Shivan_Punisher_8,count=1,first=930,duration=58,cooldown=5160,duration_stddev=1
+# ------ Пулл 9: Xathuux + топоры
+raid_events+=/adds,name=BOSS_Xathuux_9,count=1,first=1010,duration=190,cooldown=5160,duration_stddev=1,type=add_boss
+raid_events+=/adds,name=Legion_Axe_9_1,count=1,first=1025,duration=9,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Legion_Axe_9_2,count=1,first=1060,duration=9,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Legion_Axe_9_3,count=1,first=1095,duration=9,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Legion_Axe_9_4,count=1,first=1130,duration=9,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Legion_Axe_9_5,count=1,first=1165,duration=9,cooldown=5160,duration_stddev=1
+raid_events+=/damage_done_buff,duration=15,timestamps=1045:1080:1115:1150:1185,multiplier=0.3
+# ------ Пулл 10: 11 импов, 2 фелхантера, 1 инвокер, 2 вратгарда; часть толстых мобов чейнится в 11 пулл
+raid_events+=/adds,name=Unleashed_Imp_10_1,count=8,first=1210,cooldown=5160,duration=70,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_10_2,count=3,first=1210,cooldown=5160,duration=88,duration_stddev=1
+raid_events+=/adds,name=Trained_Felhunter_10,count=2,first=1210,cooldown=5160,duration=108,duration_stddev=1
+raid_events+=/adds,name=Fel_Invoker_10,count=1,first=1210,cooldown=5160,duration=100,duration_stddev=1
+raid_events+=/adds,name=Wrathguard_Flayer_10,count=2,first=1210,cooldown=5160,duration=118,duration_stddev=1
+# ------ Пулл 11: первый пак + 6 импов, затем варлок с 3 фелхантерами, затем ещё 6 импов
+raid_events+=/adds,name=Fel_Invoker_11,count=1,first=1308,duration=58,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Wrathguard_Flayer_11,count=2,first=1308,duration=56,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_11_1,count=6,first=1308,duration=30,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Corrupted_Warlock_11,count=1,first=1333,duration=57,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Trained_Felhunter_11,count=3,first=1333,duration=48,cooldown=5160,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_11_2,count=6,first=1376,duration=20,cooldown=5160,duration_stddev=1
+# ------ Пулл 12: 12 импов + сооблазнительница, затем ещё 12 импов двумя пачками
+raid_events+=/adds,name=Unleashed_Imp_12_1,count=12,first=1408,cooldown=5160,duration=18,duration_stddev=1
+raid_events+=/adds,name=Seductive_Sayaad_12,count=1,first=1408,cooldown=5160,duration=22,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_12_2,count=6,first=1435,cooldown=5160,duration=15,duration_stddev=1
+raid_events+=/adds,name=Unleashed_Imp_12_3,count=6,first=1444,cooldown=5160,duration=12,duration_stddev=1
+# ------ Пулл 13: Lithiel + 4 волны мерзотней и бесов
+raid_events+=/adds,name=BOSS_Lithiel_13,count=1,first=1530,cooldown=5160,duration=230,duration_stddev=1,type=add_boss
+raid_events+=/adds,name=Furious_Vilefiend_13_1,count=1,first=1540,cooldown=5160,duration=14,duration_stddev=1
+raid_events+=/adds,name=Wild_Imp_13_1,count=5,first=1545,cooldown=5160,duration=9,duration_stddev=1
+raid_events+=/adds,name=Furious_Vilefiend_13_2,count=1,first=1597,cooldown=5160,duration=15,duration_stddev=1
+raid_events+=/adds,name=Wild_Imp_13_2,count=5,first=1600,cooldown=5160,duration=10,duration_stddev=1
+raid_events+=/adds,name=Furious_Vilefiend_13_3,count=1,first=1654,cooldown=5160,duration=15,duration_stddev=1
+raid_events+=/adds,name=Wild_Imp_13_3,count=5,first=1655,cooldown=5160,duration=11,duration_stddev=1
+raid_events+=/adds,name=Furious_Vilefiend_13_4,count=1,first=1711,cooldown=5160,duration=15,duration_stddev=1
+raid_events+=/adds,name=Wild_Imp_13_4,count=5,first=1710,cooldown=5160,duration=12,duration_stddev=1
+# Append after all raid_events= assignments.
+raid_events+=/buff,buff_name=bloodlust,duration=40,timestamps=18:795:1530

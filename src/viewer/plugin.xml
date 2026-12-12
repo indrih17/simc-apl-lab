@@ -1,0 +1,32 @@
+<idea-plugin>
+  <id>lab.simc.reports</id>
+  <name>SimC APL Lab</name>
+  <version>1.2.1</version>
+  <vendor>APL Lab</vendor>
+  <idea-version since-build="262" until-build="262.*"/>
+  <description>Create a Windows SimulationCraft workspace, edit .simc files with syntax highlighting, run Quick and Full comparisons and browse reports in a dockable panel. Requires an external SimulationCraft CLI.</description>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>com.intellij.modules.jcef</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <newProjectWizard.generator implementation="lab.simc.LabWizard"/>
+    <configurationType implementation="lab.simc.LabRun$Type"/>
+    <fileType name="SimulationCraft" language="SimulationCraft" implementationClass="lab.simc.Simc$Type" fieldName="INSTANCE" extensions="simc"/>
+    <lang.parserDefinition language="SimulationCraft" implementationClass="lab.simc.Simc$Definition"/>
+    <lang.syntaxHighlighterFactory language="SimulationCraft" implementationClass="lab.simc.Simc$Factory"/>
+    <lang.commenter language="SimulationCraft" implementationClass="lab.simc.Simc$Comments"/>
+    <lang.braceMatcher language="SimulationCraft" implementationClass="lab.simc.Simc$Pairs"/>
+    <lang.foldingBuilder language="SimulationCraft" implementationClass="lab.simc.Simc$Folds"/>
+    <highlightUsagesHandlerFactory implementation="lab.simc.Simc$Occurrences"/>
+    <colorSettingsPage implementation="lab.simc.Simc$Colors"/>
+    <toolWindow id="APL Lab" anchor="right" icon="AllIcons.Toolwindows.ToolWindowProfiler" canCloseContents="true" factoryClass="lab.simc.Reports$Panel"/>
+  </extensions>
+  <projectListeners>
+    <listener class="lab.simc.Reports" topic="com.intellij.execution.ExecutionListener"/>
+  </projectListeners>
+  <actions>
+    <action id="SimcLab.Engine" class="lab.simc.EngineSettings" text="SimulationCraft Engine…">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+    <action id="SimcLab.Latest" class="lab.simc.Reports$Latest" text="Open Latest APL Lab Report"/>
+  </actions>
+</idea-plugin>
