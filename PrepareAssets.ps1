@@ -20,3 +20,5 @@ $paths | Set-Content (Join-Path $assets 'template.txt') -Encoding utf8NoBOM
 Copy-Item SimCTools/SuiteRun.exe $assets -Force
 New-Item -ItemType Directory -Force (Join-Path $Destination 'META-INF') | Out-Null
 Copy-Item src/viewer/plugin.xml (Join-Path $Destination 'META-INF/plugin.xml') -Force
+
+Copy-Item src/viewer/pluginIcon.svg (Join-Path $Destination 'META-INF/pluginIcon.svg') -Force

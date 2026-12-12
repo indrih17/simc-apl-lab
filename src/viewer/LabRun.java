@@ -76,6 +76,28 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
         };
     }
 
+    private static void upgradeIfNeeded(Project project, Path root) throws IOException, RunCanceledByUserException {
+        var plan = WorkspaceUpgrade.inspect(root);
+        if (plan == null || plan.before().equals(plan.after())) return;
+        var approved = new java.util.concurrent.atomic.AtomicBoolean();
+        Runnable ask = () -> {
+            if (project.isDisposed()) return;
+            approved.set(com.intellij.openapi.ui.Messages.showOkCancelDialog(project,
+                "Update legacy scenario entries and add report_viewer if missing?\n" +
+                "A backup of settings.txt and the workspace marker will be saved under reports.\n" +
+                "Your action lists, character profiles and scenarios will stay unchanged.",
+                "Update APL Lab Settings", "Back Up and Update", "Cancel",
+                com.intellij.openapi.ui.Messages.getQuestionIcon()) == com.intellij.openapi.ui.Messages.OK);
+        };
+        var app = com.intellij.openapi.application.ApplicationManager.getApplication();
+        if (app.isDispatchThread()) ask.run();
+        else app.invokeAndWait(ask, com.intellij.openapi.application.ModalityState.defaultModalityState());
+        if (!approved.get() || project.isDisposed()) throw new RunCanceledByUserException();
+        plan.apply();
+        com.intellij.openapi.vfs.LocalFileSystem.getInstance().refreshNioFiles(
+            java.util.List.of(plan.settings(), plan.marker()), true, false, null);
+    }
+
     @Override public RunProfileState getState(Executor executor, ExecutionEnvironment environment) {
         Project project = getProject();
         String mode = full ? "full" : "quick";
@@ -86,6 +108,7 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
                 try {
                     Path root = Path.of(project.getBasePath());
                     Path engine = EngineSettings.resolveForRun(project, mode);
+                    upgradeIfNeeded(project, root);
                     Path runner = LabFiles.runner(Path.of(PathManager.getSystemPath()));
                     GeneralCommandLine cmd = new GeneralCommandLine(runner.toString(), mode,
                         "--project", root.toString(), "--simc", engine.toString())

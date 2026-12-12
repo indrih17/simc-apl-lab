@@ -1,7 +1,7 @@
 <idea-plugin>
   <id>lab.simc.reports</id>
   <name>SimC APL Lab</name>
-  <version>1.2.1</version>
+  <version>1.3.0-beta.1</version>
   <vendor>APL Lab</vendor>
   <idea-version since-build="262" until-build="262.*"/>
   <description>Create a Windows SimulationCraft workspace, edit .simc files with syntax highlighting, run Quick and Full comparisons and browse reports in a dockable panel. Requires an external SimulationCraft CLI.</description>

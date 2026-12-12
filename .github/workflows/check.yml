@@ -3,6 +3,18 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
+  report:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check report interactions and render the demo
+        shell: pwsh
+        run: .\tests\Preview.ps1
+      - uses: actions/upload-artifact@v6
+        with:
+          name: quick-report
+          path: build/preview/quick.png
+          if-no-files-found: error
   windows:
     runs-on: windows-latest
     steps:
