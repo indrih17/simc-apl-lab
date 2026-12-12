@@ -93,7 +93,7 @@ Each run saves the summary, full scenario reports, engine JSON, commands, logs, 
 
 ## Distribution
 
-See [LICENSE](LICENSE) and [third-party notes](THIRD_PARTY.md) before sharing builds.
+The original code, documentation and included M+ route are available under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY.md) for the Gradle wrapper and external simulator.
 
 ## Build and verification
 
