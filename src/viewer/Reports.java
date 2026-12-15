@@ -22,7 +22,9 @@ public final class Reports implements ExecutionListener {
     private static final String PANEL="APL Lab";
     private static final Key<String> REPORT=Key.create("lab.simc.report");
     public static final class Panel implements ToolWindowFactory, DumbAware {
-        @Override public boolean isApplicable(Project p){return ours(p);}
+        @Override public Object isApplicableAsync(Project p, kotlin.coroutines.Continuation<? super Boolean> continuation) {
+            return ours(p);
+        }
         @Override public void createToolWindowContent(Project project, ToolWindow window){
             window.setToHideOnEmptyContent(true);
         }

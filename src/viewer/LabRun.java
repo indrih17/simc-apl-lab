@@ -29,7 +29,6 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
     }
 
     private LabRun(Project project, ConfigurationFactory factory) { super(project, factory, "SimC Quick"); }
-    @Override public boolean excludeCompileBeforeLaunchOption() { return true; }
     @Override public void readExternal(Element element) throws com.intellij.openapi.util.InvalidDataException {
         super.readExternal(element);
         full = "full".equals(element.getAttributeValue("mode"));

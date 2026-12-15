@@ -13,7 +13,7 @@ $shared=@(
  'Suite/scenarios/M+.simc',
  'examples/Frost/config.ini','examples/Frost/frost.simc','examples/Frost/apl.simc','examples/Frost/comparisons.simc'
 )
-$src=@('src/SuiteRun.cs','src/report.html','src/viewer/EngineSettings.java','src/viewer/LabFiles.java','src/viewer/WorkspaceUpgrade.java','tests/UpgradeTest.java','src/viewer/LabRun.java','src/viewer/LabWizard.java','src/viewer/Reports.java','src/viewer/Simc.java','tests/SimcTest.java','src/viewer/plugin.xml','tests/Preview.ps1','tests/quick-demo.json',
+$src=@('src/viewer/colorSchemes/SimcLight.xml','src/viewer/colorSchemes/SimcDark.xml','src/SuiteRun.cs','src/report.html','src/viewer/EngineSettings.java','src/viewer/LabFiles.java','src/viewer/WorkspaceUpgrade.java','tests/UpgradeTest.java','src/viewer/LabRun.java','src/viewer/LabWizard.java','src/viewer/Reports.java','src/viewer/Simc.java','tests/SimcTest.java','src/viewer/plugin.xml','tests/Preview.ps1','tests/quick-demo.json',
  'build.gradle.kts','settings.gradle.kts','gradlew','gradlew.bat','gradle/wrapper/gradle-wrapper.jar','gradle/wrapper/gradle-wrapper.properties',
  'PrepareAssets.ps1','tests/LabFilesTest.java','tests/Plugin.ps1','tests/ExternalEngine.ps1','Build.cmd','BuildPlugin.ps1','Package.ps1','tests/Smoke.ps1','tests/report.cjs','.github/workflows/check.yml')
 function New-LabArchive([string]$kind,[string[]]$items){

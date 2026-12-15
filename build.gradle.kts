@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "lab.simc"
-version = "1.3.0"
+version = "1.3.1"
 
 repositories {
     mavenCentral()
@@ -27,6 +27,7 @@ val assets = layout.buildDirectory.dir("generated/labAssets")
 val prepareAssets by tasks.registering(Exec::class) {
     inputs.files("LICENSE", "THIRD_PARTY.md", "Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/report.html",
         "src/viewer/plugin.xml", "src/viewer/pluginIcon.svg", "SimCTools/config.ini", "SimCTools/apl-lab.marker", ".gitignore")
+    inputs.dir("src/viewer/colorSchemes")
     inputs.dir("Suite")
     outputs.dir(assets)
     outputs.file("SimCTools/SuiteRun.exe")

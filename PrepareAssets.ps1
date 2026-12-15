@@ -3,6 +3,8 @@ $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 & .\Build.cmd
 if($LASTEXITCODE){throw 'Runner build failed'}
+New-Item -ItemType Directory -Force (Join-Path $Destination "colorSchemes") | Out-Null
+Copy-Item src/viewer/colorSchemes/*.xml (Join-Path $Destination "colorSchemes") -Force
 $assets=Join-Path $Destination 'lab/assets'
 $template=Join-Path $assets 'template'
 New-Item -ItemType Directory -Force $template | Out-Null

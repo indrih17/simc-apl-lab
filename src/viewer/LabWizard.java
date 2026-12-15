@@ -63,7 +63,7 @@ public final class LabWizard implements GeneratorNewProjectWizard {
                 Messages.showErrorDialog("Use File > New > Project to create a separate APL Lab.", "SimC APL Lab");
                 return;
             }
-            Path root = NewProjectWizardBaseData.getBaseData(this).getProjectPath().toAbsolutePath().normalize();
+            Path root = getContext().getProjectDirectory().toAbsolutePath().normalize();
             try {
                 LabFiles.create(root, apl.getText().trim());
                 String selected = engine.getText().trim();

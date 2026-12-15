@@ -1,0 +1,28 @@
+<list>
+    <option name="SIMC_RAIDBOTS_KEY"><value><option name="FOREGROUND" value="7CC8F0"/></value></option>
+    <option name="SIMC_RAIDBOTS_CONDITION"><value><option name="FOREGROUND" value="7CC8F0"/></value></option>
+    <option name="SIMC_RAIDBOTS_LIST"><value><option name="FOREGROUND" value="FFBB33"/><option name="FONT_TYPE" value="1"/></value></option>
+    <option name="SIMC_RAIDBOTS_SPELL"><value><option name="FOREGROUND" value="00D9F7"/><option name="FONT_TYPE" value="1"/></value></option>
+    <option name="SIMC_RAIDBOTS_DOMAIN"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+    <option name="SIMC_RAIDBOTS_NAME"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+    <option name="SIMC_RAIDBOTS_FIELD"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+    <option name="SIMC_RAIDBOTS_VALUE"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+    <option name="SIMC_RAIDBOTS_NUMBER"><value><option name="FOREGROUND" value="F8C555"/></value></option>
+    <option name="SIMC_RAIDBOTS_CLASS"><value><option name="FOREGROUND" value="00D9F7"/></value></option>
+    <option name="SIMC_RAIDBOTS_OPTION_KEY"><value><option name="FOREGROUND" value="C4A0FF"/></value></option>
+    <option name="SIMC_RAIDBOTS_MACRO"><value><option name="FOREGROUND" value="F58CBA"/></value></option>
+    <option name="SIMC_RAIDBOTS_QUOTED"><value><option name="FOREGROUND" value="00FF88"/></value></option>
+    <option name="SIMC_RAIDBOTS_STRING"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+    <option name="SIMC_RAIDBOTS_LOGIC"><value><option name="FOREGROUND" value="FF6070"/></value></option>
+    <option name="SIMC_RAIDBOTS_OP"><value><option name="FOREGROUND" value="FF6070"/></value></option>
+    <option name="SIMC_RAIDBOTS_COMMENT"><value><option name="FOREGROUND" value="7A8A80"/><option name="FONT_TYPE" value="2"/></value></option>
+    <option name="SIMC_RAIDBOTS_HEAD"><value><option name="FOREGROUND" value="FFBB33"/><option name="FONT_TYPE" value="1"/></value></option>
+    <option name="SIMC_RAIDBOTS_DELIM"><value><option name="FOREGROUND" value="A0A0A0"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP"><value><option name="FOREGROUND" value="FFD700"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP2"><value><option name="FOREGROUND" value="DA70D6"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP3"><value><option name="FOREGROUND" value="00D9F7"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP4"><value><option name="FOREGROUND" value="7FFF00"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP5"><value><option name="FOREGROUND" value="FF8C42"/></value></option>
+    <option name="SIMC_RAIDBOTS_LP6"><value><option name="FOREGROUND" value="FF69B4"/></value></option>
+    <option name="SIMC_RAIDBOTS_SEP"><value><option name="FOREGROUND" value="E0E0E0"/></value></option>
+</list>
