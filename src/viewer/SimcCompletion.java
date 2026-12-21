@@ -14,7 +14,9 @@ import com.intellij.openapi.editor.Editor;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.Key;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import java.util.Map;
 import com.intellij.openapi.vfs.LocalFileSystem;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.patterns.PlatformPatterns;
@@ -22,11 +24,11 @@ import com.intellij.psi.PsiFile;
 import com.intellij.util.ProcessingContext;
 
 public final class SimcCompletion extends CompletionContributor implements DumbAware {
-    private static final Key<Snapshot> CACHE = Key.create("simc.apl.words");
+    private static final Map<Document,Snapshot> CACHE=Collections.synchronizedMap(new WeakHashMap<>());
 
     private static void collect(AplWords words, Document document) {
         long stamp = document.getModificationStamp();
-        Snapshot snapshot = (Snapshot)document.getUserData(CACHE);
+        Snapshot snapshot = CACHE.get(document);
         if (snapshot == null || snapshot.stamp() != stamp) {
             AplWords local = new AplWords();
             String text = document.getText();
@@ -37,7 +39,7 @@ public final class SimcCompletion extends CompletionContributor implements DumbA
                 local.profile(parts[0], parts[1]);
             }
 
-            document.putUserData(CACHE, snapshot = new Snapshot(stamp, local));
+            CACHE.put(document, snapshot = new Snapshot(stamp, local));
         }
 
         words.merge(snapshot.words());

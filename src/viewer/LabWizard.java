@@ -1,6 +1,5 @@
 package lab.simc;
 
-import com.intellij.icons.AllIcons;
 import com.intellij.ide.util.projectWizard.WizardContext;
 import com.intellij.ide.wizard.*;
 import com.intellij.openapi.application.*;
@@ -20,7 +19,7 @@ import java.nio.file.*;
 public final class LabWizard implements GeneratorNewProjectWizard {
     @Override public String getId() { return "SimcAplLab"; }
     @Override public String getName() { return "SimC APL Lab"; }
-    @Override public Icon getIcon() { return AllIcons.Actions.Execute; }
+    @Override public Icon getIcon() { return LabIcons.LOGO; }
     @Override public String getDescription() { return "Edit and compare SimulationCraft action lists on Windows."; }
     @Override public boolean isEnabled() { return com.intellij.openapi.util.SystemInfo.isWindows; }
     @Override public NewProjectWizardStep createStep(WizardContext context) {

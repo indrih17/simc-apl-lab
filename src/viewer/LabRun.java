@@ -4,7 +4,6 @@ import com.intellij.execution.*;
 import com.intellij.execution.configurations.*;
 import com.intellij.execution.process.*;
 import com.intellij.execution.runners.ExecutionEnvironment;
-import com.intellij.icons.AllIcons;
 import com.intellij.ide.trustedProjects.TrustedProjects;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.application.PathManager;
@@ -69,7 +68,7 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
     public static final class Type extends SimpleConfigurationType {
         public Type() {
             super("SimcAplLab", "SimC APL Lab", "Run a SimulationCraft configuration",
-                NotNullLazyValue.createValue(() -> AllIcons.Actions.Execute));
+                NotNullLazyValue.createValue(() -> com.intellij.icons.AllIcons.Actions.Execute));
         }
         @Override public RunConfiguration createTemplateConfiguration(Project project) {
             return new LabRun(project, this);
@@ -83,7 +82,7 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
             ApplicationManager.getApplication().invokeLater(() -> {
                 if (project.isDisposed()) return;
                 var manager = RunManager.getInstance(project);
-                project.getMessageBus().connect(project).subscribe(RunManagerListener.TOPIC, new RunManagerListener() {
+                project.getMessageBus().connect(PluginLifetime.get(project)).subscribe(RunManagerListener.TOPIC, new RunManagerListener() {
                     @Override public void runConfigurationAdded(RunnerAndConfigurationSettings item) {
                         refreshAfterChange(item);
                     }
@@ -232,6 +231,7 @@ public final class LabRun extends RunConfigurationBase<RunConfigurationOptions> 
                     Path input = snapshot;
                     handler.addProcessListener(new ProcessAdapter() {
                         @Override public void processTerminated(ProcessEvent event) {
+                            handler.removeProcessListener(this);
                             session.close();
                             deleteSnapshot(input);
                             if(event.getExitCode()==0||event.getExitCode()==1)

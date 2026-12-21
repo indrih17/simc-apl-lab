@@ -23,6 +23,8 @@ class WowFetch {
     final Map<String,byte[]> result=new ConcurrentHashMap<>();
     final Set<String> missing=ConcurrentHashMap.newKeySet();
     final Set<String> refreshed=ConcurrentHashMap.newKeySet();
+    final Set<Trinkets.Slot> profileSlots=new HashSet<>();
+    final Set<String> unknownItems=new TreeSet<>();
     final Set<String> noStats=ConcurrentHashMap.newKeySet();
     WowFetch(ProgressIndicator progress,SpellCatalog.Context context,Path engine,boolean refresh){
         this.progress=progress;this.context=context;
@@ -47,11 +49,13 @@ class WowFetch {
         check();
         if(progress!=null){progress.checkCanceled();progress.setText(text);}
     }
-    boolean layoutMissing;
+    boolean layoutMissing,partialEffects;
     String warning(){
         var messages=new ArrayList<String>();
+        if(partialEffects)messages.add("Only SpellDataDump values available. Refresh spells to retry loading raw effect values.");
         if(layoutMissing)messages.add("Talent connections unavailable. Showing SimC node positions.");
         if(!missing.isEmpty())messages.add(missing.size()+" Wowhead entries unavailable. Use Tools > SimC WoW Data to retry.");
+        if(!unknownItems.isEmpty())messages.add("No SimC item match for "+String.join(", ",unknownItems.stream().limit(5).toList()));
         if(!noStats.isEmpty())messages.add("No local stats for "+noStats.size()+" variants. Check the trusted SimulationCraft engine and Live/PTR settings.");
         return String.join("\n",messages);
     }
@@ -83,7 +87,8 @@ class WowFetch {
     static String clean(String s){return s.replaceAll("\\s+"," ").strip();}
     static String token(String name){return name.toLowerCase(Locale.ROOT).replace(' ','_').replaceAll("[^a-z0-9_]","");}
     static String tip(String html,String type){
-        if(html.contains("<!--useEffect:0:1-->"))html=html.split("<!--useEffect:0:1-->",2)[1].split("<!--useEffect:1",2)[0];
+        var use=Pattern.compile("(?s)<!--useEffect:0:\\d+-->(.*?)<!--useEffect:\\d+-->").matcher(html);
+        if(use.find())html=use.group(1);
         else if(type.equals("spell")&&html.contains("</table>")){
             var effect=Pattern.compile("(?is)<div class=\"q\">(.*?)</div>").matcher(html);
             html=effect.find()?effect.group(1):html.split("</table>",3)[1].replaceFirst("^.*?requirements.*?</span>","");
@@ -216,8 +221,18 @@ class WowFetch {
             if(f.length==9)rows.put(f[0]+":"+f[1],row);
         }
         var work=new LinkedHashMap<String,Entry>();
-        if(group==Group.BUFFS){
-            RaidBuffs.IDS.forEach((token,id)->work.put("buff:"+token,new Entry("buff",token,"","0","spell",id)));
+        var retryItems=new HashSet<String>();
+        var activeItems=new HashSet<String>();
+        if(group==Group.BUFFS||group==Group.RACIALS){
+            if(group==Group.BUFFS)
+                RaidBuffs.IDS.forEach((token,id)->work.put("buff:"+token,new Entry("buff",token,"","0","spell",id)));
+            else for(var ability:Racials.ALL){
+                // Keep variants downloaded for other characters, including on manual refresh.
+                var ids=new HashSet<>(ability.variants().values());
+                ids.add(ability.defaultId());
+                for(String id:ids)if(id.equals(ability.id(context.cls()))||rows.containsKey("racial:"+id))
+                    work.put("racial:"+id,new Entry("racial",id,"","0","spell",id));
+            }
             rows.entrySet().removeIf(row->{
                 String[] fields=row.getValue().split("\t",-1);
                 var entry=work.get(row.getKey());
@@ -225,7 +240,16 @@ class WowFetch {
             });
         }else if(group==Group.GEAR){
             var variants=gear(source);
-            if(variants.isEmpty())throw new IOException("No gear IDs in this file.");
+            activeItems.addAll(UseItem.requested(this,source,rows));
+            for(String id:activeItems){
+                work.put("gear:"+id,new Entry("gear",id,"","0","item",id));
+                String row=rows.get("gear:"+id);
+                if(row!=null){
+                    String[] f=row.split("\t",-1);
+                    if(f[8].isBlank()||!result.containsKey(f[7]+".jpg"))retryItems.add(id);
+                }
+            }
+            if(variants.isEmpty()&&work.isEmpty())throw new IOException(unknownItems.isEmpty()?"No gear IDs or named items in this file.":warning());
             if(variants.size()>500)throw new IOException("More than 500 gear variants in this file.");
             var stats=new TreeMap<String,String>();
             text(previous,"stats.tsv").lines().forEach(line->{
@@ -252,7 +276,7 @@ class WowFetch {
             if(work.isEmpty()||work.size()>800)throw new IOException("Unexpected SimC item data");
             rows.keySet().retainAll(work.keySet());
         }
-        var todo=work.entrySet().stream().filter(e->refresh||!rows.containsKey(e.getKey())).toList();
+        var todo=work.entrySet().stream().filter(e->refresh||retryItems.contains(e.getValue().id)||!rows.containsKey(e.getKey())).toList();
         batch(todo,job->{
             Entry e=job.getValue();
             try{
@@ -268,6 +292,18 @@ class WowFetch {
         });
         if(rows.isEmpty()||!todo.isEmpty()&&missing.size()==todo.size())throw new IOException("No matching Wowhead data. Check connection and Live/PTR.");
         if(missing.isEmpty())result.remove("incomplete");else put(result,"incomplete","1");
+        if(group==Group.GEAR){
+            var queries=new TreeSet<String>();
+            for(var slot:profileSlots)if(activeItems.contains(slot.id())&&rows.containsKey("gear:"+slot.id()))
+                queries.add(slot.query());
+            var equipped=source.lines().map(Trinkets::slot).filter(Objects::nonNull).toList();
+            for(var slot:equipped){
+                String row=rows.get("gear:"+slot.id());
+                if(row!=null&&(activeItems.contains(slot.id())||!row.endsWith("\t")))queries.add(slot.query());
+            }
+            if(queries.size()>500)throw new IOException("Too many trinket variants");
+            Trinkets.load(this,queries,false);
+        }
         put(result,"catalog.tsv",String.join("\n",rows.values()));
         var used=rows.values().stream().map(row->row.split("\t",-1)[7]+".jpg").collect(Collectors.toSet());
         result.keySet().removeIf(k->k.endsWith(".jpg")&&!used.contains(k));

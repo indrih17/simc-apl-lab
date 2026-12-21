@@ -43,7 +43,7 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
             return name+(rank.equals("0")?"":"  ·  Rank "+rank)+(versions.equals("ptr")?"  ·  PTR":"");
         }
         WowData.Group group(){
-            return switch(kind){case "gear"->WowData.Group.GEAR;case "buff"->BUFFS;case "spell"->SPELLS;default->CONSUMABLES;};
+            return switch(kind){case "gear"->WowData.Group.GEAR;case "buff"->BUFFS;case "spell"->SPELLS;case "racial"->RACIALS;default->CONSUMABLES;};
         }
         String url(){
             if(type.equals("simc"))return "";
@@ -51,7 +51,7 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
         }
         String html(){
             return "<html><body width='340'><b>"+StringUtil.escapeXmlEntities(label())+"</b>"+
-                (effect.isEmpty()?"":"<p>"+StringUtil.escapeXmlEntities(effect)+"</p>")+
+                (effect.isEmpty()?"":"<p>"+StringUtil.escapeXmlEntities(effect).replace("\n","<br>")+"</p>")+
                 (type.equals("simc")?"<br>SimulationCraft":"<br>Wowhead · "+type+" #"+id)+"</body></html>";
         }
         Icon icon(){return icon(16);}
@@ -114,8 +114,17 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
         static Item resolve(Item base,String line){
             if(base==null)return null;
             var stats=VARIANTS.computeIfAbsent(base.ptr,Gear::read).get(key(line));
-            if(stats==null)return base;
-            return new Item(base.kind,base.token,base.name,base.rank,base.type,base.id,base.versions,base.image,base.effect,stats,base.ptr);
+            var slot=Trinkets.slot(line);
+            String effect=base.effect;
+            if(slot!=null&&!effect.isBlank()){
+                var value=Trinkets.values(WowData.data(WowData.Group.GEAR,base.ptr)).get(slot.query());
+                if(value!=null){
+                    effect="ilvl "+value.level()+" - "+value.effect();
+                    if(stats==null)stats=Map.of("ilvl",value.level());
+                }else effect="Base tooltip - "+effect;
+            }
+            return new Item(base.kind,base.token,base.name,base.rank,base.type,base.id,base.versions,base.image,effect,
+                stats==null?Map.of():stats,base.ptr);
         }
         static String name(String stat){
             return switch(stat){
@@ -128,16 +137,19 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
 
     static Map<String,Map<String,Item>> load(boolean ptr){
         var result=new LinkedHashMap<String,Map<String,Item>>();
-        for(var group:List.of(CONSUMABLES,WowData.Group.GEAR,BUFFS)){
+        for(var group:List.of(CONSUMABLES,WowData.Group.GEAR,BUFFS,RACIALS)){
             for(String line:WowData.text(WowData.data(group,ptr),"catalog.tsv").lines().toList()){
                 String[] r=line.split("\\t",-1);
                 if(r.length!=9||!r[5].matches("[0-9]+")||!Set.of("item","spell").contains(r[4]))continue;
                 var item=new Item(r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],Map.of(),ptr);
+                if(group==RACIALS&&(!item.kind.equals("racial")||!item.id.equals(item.token)
+                        ||!WowData.data(group,ptr).containsKey(item.image+".jpg")))continue;
                 if(group==BUFFS&&(!item.kind.equals("buff")||!item.id.equals(RaidBuffs.IDS.get(item.token))
                         ||!WowData.data(group,ptr).containsKey(item.image+".jpg")))continue;
                 result.computeIfAbsent(item.kind,k->new LinkedHashMap<>()).put(item.token,item);
             }
         }
+        UseItem.index(result,ptr);
         if(result.containsKey("buff"))result.get("buff").put("bleeding",RaidBuffs.bleeding(ptr));
         return result;
     }
@@ -166,6 +178,8 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
         if(category==BUFFS)return RaidBuffs.resolve(line,ptr);
         Matcher gear=GEAR.matcher(line);
         if(gear.find())return Gear.resolve(items(ptr).getOrDefault("gear",Map.of()).get(gear.group(2)),line);
+        var use=UseItem.parse(line);
+        if(use!=null)return UseItem.find(use.token(),ptr);
         if(!OPTION.matcher(line).matches())return null;
         String first=line.split("[#,/]",2)[0];
         Context c=context(first.stripTrailing());
@@ -180,27 +194,119 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
         Matcher matcher=PTR.matcher(text);
         return matcher.find()?matcher.group(1).equals("1"):null;
     }
+    static final Pattern SPEC_VALUE=Pattern.compile("(?i)^\\h*spec\\h*=\\h*\"?([a-z_]*)$");
+    static Map<String,String> specs(SpellCatalog.Context context){
+        String file=context.branch()+".specs";
+        String rows=WowData.text(SpellCatalog.data(context.ptr()),file);
+        if(rows.isBlank()){
+            try(var in=SimcItems.class.getResourceAsStream(file)){
+                if(in==null)return Map.of();
+                rows=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);
+            }catch(java.io.IOException ignored){return Map.of();}
+        }
+        var values=new TreeMap<String,String>();
+        for(String row:rows.lines().toList()){
+            int space=row.indexOf(' ');
+            if(space<=0)continue;
+            String cls=row.substring(0,space);
+            if(!context.cls().isEmpty()&&!context.cls().equals(cls))continue;
+            values.merge(row.substring(space+1),cls,(left,right)->left+", "+right);
+        }
+        return values;
+    }
+    record OverrideChoice(String prefix,String text,String key,String hint,boolean value){}
+    static List<OverrideChoice> overrides(String before){
+        String trimmed=before.stripLeading();
+        if(trimmed.length()>64||!trimmed.regionMatches(true,0,"ov",0,2))return List.of();
+        String line=trimmed.toLowerCase(Locale.ROOT);
+        if(line.endsWith("=")){
+            String key=line.substring(0,line.length()-1).stripTrailing();
+            if(!OptionHelp.toggle(key))return List.of();
+            return List.of(new OverrideChoice("","1",key,"Enabled",true),new OverrideChoice("","0",key,"Disabled",true));
+        }
+        int start=line.lastIndexOf('.')+1;
+        String prefix=line.substring(start);
+        var choices=new ArrayList<OverrideChoice>();
+        if(start==0&&"override".startsWith(line))
+            choices.add(new OverrideChoice(prefix,"override.","override.","SimulationCraft overrides",false));
+        OptionHelp.OVERRIDES.forEach((key,hint)->{
+            if(key.startsWith(line)&&key.length()>start)
+                choices.add(new OverrideChoice(prefix,key.substring(start),key,hint,false));
+        });
+        return choices;
+    }
     @Override public void fillCompletionVariants(CompletionParameters params,CompletionResultSet result){
         String before=SimcCompletion.before(params.getEditor(),params.getOffset());
-        var prefix=RaidBuffs.PREFIX.matcher(before);
-        if(WowSettings.allows(BUFFS)&&(prefix.matches()||before.endsWith("=")&&RaidBuffs.LINE.matcher(before).matches())){
+        String name=UseItem.prefix(before);
+        if(name!=null&&WowSettings.allows(WowData.Group.GEAR)){
             boolean ptr=SpellCatalog.forEditor(params.getOriginalFile(),params.getEditor().getDocument(),params.getOffset()).ptr();
-            if(prefix.matches()){
-                var matches=result.withPrefixMatcher(prefix.group(1));
-                for(Item item:items(ptr).getOrDefault("buff",Map.of()).values()){
-                    matches.addElement(LookupElementBuilder.create(item,item.token)
-                        .withIcon(item.icon()).withTypeText(item.name,true).withCaseSensitivity(false)
-                        .withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE));
-                }
-            }else{
-                for(String digit:List.of("1","0")){
-                    Item item=resolve(before+digit,ptr);
-                    if(item==null)return;
-                    result.withPrefixMatcher("").addElement(LookupElementBuilder.create(item,digit).withIcon(item.icon())
-                        .withTypeText(item.name,true).withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE));
-                }
-                result.stopHere();
+            var matches=result.withPrefixMatcher(name);
+            items(ptr).getOrDefault("use_item",Map.of()).forEach((token,item)->{
+                if(!item.effect().isBlank())matches.addElement(LookupElementBuilder.create(item,token)
+                    .withIcon(item.icon()).withTypeText(item.name(),true).withCaseSensitivity(false)
+                    .withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE));
+            });
+            return;
+        }
+        var racial=Racials.LIST.matcher(before);
+        if(racial.matches()){
+            var ctx=WowSettings.allows(RACIALS)?SpellCatalog.forEditor(params.getOriginalFile(),
+                params.getEditor().getDocument(),params.getOffset()):null;
+            var matches=result.withPrefixMatcher(racial.group(3));
+            boolean slash=!racial.group(1).isEmpty()&&racial.group(2).isEmpty();
+            for(var ability:Racials.ALL){
+                var item=ctx==null?null:ability.item(ctx);
+                var entry=LookupElementBuilder.create(item==null?ability:item,ability.token())
+                    .withTypeText(ability.race(),true).withCaseSensitivity(false);
+                if(item!=null)entry=entry.withIcon(item.icon());
+                if(slash)entry=entry.withInsertHandler((insert,element)->
+                    insert.getDocument().insertString(insert.getStartOffset(),"/"));
+                matches.addElement(entry.withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE));
             }
+            result.stopHere();
+            return;
+        }
+        var spec=SPEC_VALUE.matcher(before);
+        if(spec.matches()){
+            var ctx=SpellCatalog.forEditor(params.getOriginalFile(),params.getEditor().getDocument(),params.getOffset());
+            var matches=result.withPrefixMatcher(spec.group(1));
+            specs(ctx).forEach((value,cls)->matches.addElement(LookupElementBuilder.create(value)
+                .withTypeText(cls,true).withCaseSensitivity(false)
+                .withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE)));
+            result.stopHere();
+            return;
+        }
+        if(EffectEditor.complete(before,params,result))return;
+        var choices=overrides(before);
+        if(!choices.isEmpty()){
+            boolean icons=WowSettings.allows(BUFFS);
+            boolean ptr=icons&&SpellCatalog.forEditor(params.getOriginalFile(),params.getEditor().getDocument(),params.getOffset()).ptr();
+            var buffs=icons?items(ptr).getOrDefault("buff",Map.of()):Map.<String,Item>of();
+            for(var choice:choices){
+                Item item=null;
+                if(icons)item=choice.value()?resolve(before+choice.text(),ptr):buffs.get(choice.key().substring("override.".length()));
+                var entry=LookupElementBuilder.create(choice.text()).withCaseSensitivity(false)
+                    .withTypeText(item==null?choice.hint():item.name(),true);
+                if(item!=null)entry=entry.withIcon(item.icon());
+                if(!choice.value())entry=entry.withInsertHandler((ctx,element)->{
+                    int tail=ctx.getTailOffset();
+                    var doc=ctx.getDocument();
+                    var text=doc.getCharsSequence();
+                    if(choice.text().endsWith(".")){
+                        if(ctx.getCompletionChar()=='.')ctx.setAddCompletionChar(false);
+                    }else{
+                        if(ctx.getCompletionChar()=='=')ctx.setAddCompletionChar(false);
+                        int next=tail;
+                        while(next<text.length()&&(text.charAt(next)==' '||text.charAt(next)=='\t'))next++;
+                        if(next<text.length()&&text.charAt(next)=='=')return;
+                        doc.insertString(tail,"=");
+                        ctx.getEditor().getCaretModel().moveToOffset(tail+1);
+                    }
+                    AutoPopupController.getInstance(ctx.getProject()).scheduleAutoPopup(ctx.getEditor());
+                });
+                result.withPrefixMatcher(choice.prefix()).addElement(entry.withAutoCompletionPolicy(AutoCompletionPolicy.NEVER_AUTOCOMPLETE));
+            }
+            result.stopHere();
             return;
         }
         if(!WowSettings.allows(CONSUMABLES))return;
@@ -233,9 +339,16 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
 
     public static final class Popup extends TypedHandlerDelegate {
         @Override public Result checkAutoPopup(char ch,Project project,Editor editor,PsiFile file){
-            if(WowSettings.allows(BUFFS)&&(ch=='.'||ch=='=')&&file.getLanguage()==Simc.LANG){
+            if((ch=='.'||ch=='=')&&file.getLanguage()==Simc.LANG&&WowSettings.allows(SPELLS)
+                    &&EffectEditor.OPTION.matcher(SimcCompletion.before(editor,editor.getCaretModel().getOffset())).find()){
+                AutoPopupController.getInstance(project).scheduleAutoPopup(editor);
+                return Result.STOP;
+            }
+            if(file.getLanguage()==Simc.LANG&&(Character.isLetter(ch)||ch=='_'||ch=='.'||ch=='='||ch=='/')){
                 String before=SimcCompletion.before(editor,editor.getCaretModel().getOffset());
-                if(RaidBuffs.PREFIX.matcher(before).matches()||RaidBuffs.LINE.matcher(before).matches()){
+                if(Racials.LIST.matcher(before+ch).matches()||Racials.LIST.matcher(before).matches()
+                        ||SPEC_VALUE.matcher(before+ch).matches()||SPEC_VALUE.matcher(before).matches()
+                        ||before.length()<96&&(!overrides(before+ch).isEmpty()||!overrides(before).isEmpty())){
                     AutoPopupController.getInstance(project).scheduleAutoPopup(editor);
                     return Result.STOP;
                 }
@@ -281,12 +394,14 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
                     rows.add(row);
                 });
                 body.add(rows,BorderLayout.CENTER);
+                if(!item.effect.isBlank())body.add(new JLabel("<html><body width='320'>"+
+                    StringUtil.escapeXmlEntities(item.effect)+"</body></html>"),BorderLayout.NORTH);
                 var note=new JLabel("Guardian · PTR · Without gems or enchants");
                 note.setFont(note.getFont().deriveFont(note.getFont().getSize2D()*0.9f));
                 body.add(note,BorderLayout.SOUTH);
                 add(body,BorderLayout.CENTER);
             }else if(!item.effect.isBlank()){
-                add(new JLabel("<html><body width='320'>"+StringUtil.escapeXmlEntities(item.effect)+"</body></html>"),BorderLayout.CENTER);
+                add(new JLabel("<html><body width='320'>"+StringUtil.escapeXmlEntities(item.effect).replace("\n","<br>")+"</body></html>"),BorderLayout.CENTER);
             }else if(item.kind.equals("gear")){
                 add(new JLabel(item.stats.isEmpty()?"No saved stats for this variant":"No attributes"),BorderLayout.CENTER);
             }
@@ -314,15 +429,26 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
     }
 
     static WowData.Group group(String line){
+        if(Racials.action(line)!=null)return RACIALS;
         if(RaidBuffs.LINE.matcher(line).matches())return BUFFS;
         if(GEAR.matcher(line).find())return WowData.Group.GEAR;
-        if(OPTION.matcher(line).matches())return CONSUMABLES;
-        if(SpellFetch.ACTION.matcher(line).find()||TalentCatalog.LINE.matcher(line).find())return SPELLS;
+        var use=UseItem.parse(line);
+        if(use!=null&&!use.token().isEmpty())return WowData.Group.GEAR;
+        if(OPTION.matcher(line).matches()||PotionAction.action(line))return CONSUMABLES;
+        if(SpellFetch.ACTION.matcher(line).find()||TalentCatalog.LINE.matcher(line).find()||EffectEditor.OPTION.matcher(line).find())return SPELLS;
         return null;
+    }
+    // Conditions still participate in downloads and hover help. Only the selected
+    // action's ID determines whether its gutter image is available.
+    static Item actionItem(String token,SpellCatalog.Context context){
+        var spell=SpellCatalog.find(context,"action",token);
+        var archive=SpellCatalog.data(context.ptr());
+        if(spell==null||!SpellFetch.hasIcon(archive,spell.id()))return null;
+        return new Item("spell",token,spell.name(),"0","spell",spell.id(),context.branch(),
+            WowData.text(archive,spell.id()+".icon"),(spell.description()+" "+spell.stats()).strip(),Map.of(),context.ptr());
     }
     public static final class Markers implements LineMarkerProvider,DumbAware {
         @Override public LineMarkerInfo<?> getLineMarkerInfo(PsiElement element){
-            if(!WowSettings.current.enabled())return null;
             if(element.getFirstChild()!=null||element instanceof PsiWhiteSpace)return null;
             Document doc=element.getContainingFile().getViewProvider().getDocument();
             if(doc==null)return null;
@@ -332,13 +458,23 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
             while(start<at&&Character.isWhitespace(text.charAt(start)))start++;
             if(start!=at)return null;
             String source=text.subSequence(start,doc.getLineEndOffset(line)).toString();
+            var lab=OptionHelp.labDirective(source);
+            if(lab!=null)return new LineMarkerInfo<>(element,element.getTextRange(),LabIcons.LOGO,
+                e->lab.body(),null,GutterIconRenderer.Alignment.CENTER,()->"SimC APL Lab · "+lab.title());
+            if(!WowSettings.current.enabled())return null;
             var group=group(source);
             if(group==null||!WowSettings.allows(group))return null;
             PsiFile file=element.getContainingFile();
             var context=SpellCatalog.forEditor(file,doc,at);
             boolean ptr=context.ptr();
             Item item;
-            if(group==SPELLS&&TalentCatalog.LINE.matcher(source).find()){
+            if(group==CONSUMABLES&&PotionAction.action(source)){
+                var choice=PotionAction.select(source,Trinkets.actors(file,doc,at,context));
+                if(choice==null)return null;
+                item=choice.item(ptr);
+            }else if(group==RACIALS){
+                item=Racials.action(source).item(context);
+            }else if(group==SPELLS&&TalentCatalog.LINE.matcher(source).find()){
                 boolean treeLine=TalentTree.treeLine(source);
                 // A missing Wowhead icon should not block inspection of a downloaded tree.
                 var tree=treeLine?TalentTree.forLine(source,context):null;
@@ -355,19 +491,25 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
                         },GutterIconRenderer.Alignment.CENTER,()->hint);
                 }
                 item=null;
-            }else if(group==SPELLS&&SpellFetch.ready(source,context)){
+            }else if(group==SPELLS&&EffectEditor.OPTION.matcher(source).find()){
+                if(EffectCatalog.ready(SpellCatalog.data(ptr),context.cls()))return null;
+                item=null;
+            }else if(group==SPELLS){
                 Matcher action=SpellFetch.ACTION.matcher(source);
                 if(!action.find())return null;
                 String token=action.group(1).toLowerCase(Locale.ROOT);
-                var spell=SpellCatalog.find(context,"action",token);
-                if(spell==null||spell.icon().isBlank())return null;
-                item=new Item("spell",token,spell.name(),"0","spell",spell.id(),ptr?"ptr":"live",
-                    spell.icon(),(spell.description()+" "+spell.stats()).strip(),Map.of(),ptr);
-            }else item=group==SPELLS?null:resolve(source,ptr);
+                item=actionItem(token,context);
+                // Already checked non-spell commands such as call_action_list have no image.
+                if(item==null&&SpellCatalog.loaded(context).contains(token)
+                        &&SpellCatalog.find(context,"action",token)==null)return null;
+            }else item=resolve(source,ptr);
             if(group==CONSUMABLES&&item==null&&!items(ptr).getOrDefault("potion",Map.of()).isEmpty()
                     &&!WowData.data(group,ptr).containsKey("incomplete"))return null;
+            var view=group==WowData.Group.GEAR&&item!=null&&UseItem.parse(source)!=null?
+                Trinkets.view(item,Trinkets.actors(file,doc,at,context)):null;
             if(item==null||item.icon()==null||WowData.loading(group,ptr)||
-                group==WowData.Group.GEAR&&item.stats.isEmpty()&&!Gear.key(source).isBlank()
+                view!=null&&view.missing()&&WowSettings.current.showButton(group)||
+                group==WowData.Group.GEAR&&GEAR.matcher(source).find()&&item.stats.isEmpty()&&!Gear.key(source).isBlank()
                     &&!WowData.text(WowData.data(group,ptr),"attempted.txt").lines().anyMatch(Gear.key(source)::equals)){
                 if(!WowSettings.current.showButton(group))return null;
                 String hint=WowData.hint(group,ptr);
@@ -375,8 +517,9 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
                     (event,e)->WowData.start(e.getContainingFile(),group,e.getTextOffset(),false),
                     GutterIconRenderer.Alignment.CENTER,()->hint);
             }
-            return new LineMarkerInfo<>(element,element.getTextRange(),item.icon(),e->item.html(),
-                (event,e)->{if(WowSettings.allows(group))ItemCard.showAt(event,item);},GutterIconRenderer.Alignment.CENTER,item::label);
+            var display=view==null?item:view.item();
+            return new LineMarkerInfo<>(element,element.getTextRange(),display.icon(),e->display.html(),
+                (event,e)->{if(WowSettings.allows(group))ItemCard.showAt(event,display);},GutterIconRenderer.Alignment.CENTER,display::label);
         }
     }
 
@@ -387,11 +530,20 @@ public final class SimcItems extends CompletionContributor implements DumbAware 
         @Override public PsiElement getParent(){return parent;}
         @Override public String getName(){return item.name;}
     }
+    static final class FieldHint extends FakePsiElement {
+        final PsiElement parent;
+        final EffectFields.Field field;
+        FieldHint(PsiElement parent,EffectFields.Field field){this.parent=parent;this.field=field;}
+        @Override public PsiElement getParent(){return parent;}
+        @Override public String getName(){return field.name();}
+    }
     public static final class Docs extends AbstractDocumentationProvider {
         @Override public PsiElement getDocumentationElementForLookupItem(PsiManager manager,Object object,PsiElement context){
+            if(object instanceof EffectFields.Field field&&context!=null&&WowSettings.allows(SPELLS))return new FieldHint(context,field);
             return object instanceof Item item&&WowSettings.allows(item.group())&&context!=null?new Hint(context,item):null;
         }
         @Override public String generateDoc(PsiElement element,PsiElement original){
+            if(element instanceof FieldHint hint&&WowSettings.allows(SPELLS))return hint.field.html();
             return element instanceof Hint hint&&WowSettings.allows(hint.item.group())?hint.item.html():null;
         }
     }

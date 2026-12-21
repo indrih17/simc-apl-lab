@@ -4,13 +4,15 @@
 
 [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37303-simc-apl-lab) · [Download Guardian Example](https://raw.githubusercontent.com/indrih17/simc-apl-lab/main/docs/Guardian-Example.zip) · [First run](#first-run) · [WoW data](#optional-wow-data) · [Report an issue](https://github.com/indrih17/simc-apl-lab/issues)
 
-![Guardian Example showing baseline and Thrash first across three fights](docs/compare.png)
+![S3 M+ Elune Guardian Druid comparing the baseline and new_apl on three routes](docs/compare.png)
 
-The demo swaps Mangle and Thrash. In this 5,000-iteration run, prioritizing Thrash raised total dungeon DPS by **1.20%**. The priority-target difference was smaller than the reported uncertainty. These teaching profiles use minimal gear. Results vary by SimC build and run.
+In a **10,000-iteration PTR run** with the S3 M+ Elune Guardian Druid profile, `new_apl` gained **6.49% total DPS** and **6.79% priority DPS** on Murder Row. The same change gained 6.35% total DPS in King's Rest and 3.14% on Murder Row +24. On +24, damage taken per second also rose by 1.34%.
+
+These results come from the December 22 Full test with WildGuardian Extend (WoW 12.2.0.71330 PTR). They apply to this profile and these routes. The downloadable Guardian Example is a separate starter project.
 
 ## First run
 
-**Plugin 1.4.0 · Windows · IntelliJ Platform 2026.2 (build 262.*) with JCEF · SimulationCraft CLI for simulations**
+**Plugin 1.4.1 · Windows · IntelliJ Platform 2026.2 (build 262.*) with JCEF · SimulationCraft CLI for simulations**
 
 1. Install **SimC APL Lab** from **Settings → Plugins**. Open any `.simc` file to try the editor without installing a simulator.
 2. Choose **File → New → Project → SimC APL Lab**. Leave the import field empty to create the Guardian Druid example.
@@ -46,13 +48,19 @@ Use trusted inputs and executables. Review generated reports for personal inform
 <details>
 <summary>Preview the editor, spell details and scenario planner</summary>
 
-![Editing a SimulationCraft action list with completion](docs/editor.jpg)
+![Guardian Druid APL with spell icons and syntax highlighting](docs/editor.jpg)
 
 ![Spell details in the editor](docs/spell-card.jpg)
 
-![Choosing characters and scenarios for a run](docs/plan.jpg)
+![Full test with 32 simulations across S2 and S3 profiles](docs/plan.jpg)
 
 </details>
+
+## Spell overrides and target charts
+
+With spell data downloaded for your class, type `override.spell_data=effect.sinister` and choose a Sinister Strike effect. Completion inserts the numeric ID. Type a dot to see fields grouped by relevance, then hover over a field for its meaning and original value. Ctrl+Click the effect ID to open the spell dump. Matching colors connect effect numbers to their references in the description.
+
+For a raid scenario with `$(lab_targets)=1,2,3,4,5`, select several target counts in **Edit Simulation** and keep **Show DPS by target count chart** enabled. Open the report to compare how each profile scales. Compatible saved reports can show the chart without another simulation.
 
 ## Optional WoW data
 
@@ -66,7 +74,7 @@ Data comes from SimulationCraft on GitHub, Wowhead and its icon CDN, and Raidbot
 
 ## Build from source
 
-Build **1.4.0** on Windows with PowerShell 7, .NET Framework 4.x and IntelliJ IDEA 2026.2 with JCEF and JBR 25.
+Build **1.4.1** on Windows with PowerShell 7, .NET Framework 4.x and IntelliJ IDEA 2026.2 with JCEF and JBR 25.
 
 ```powershell
 .\BuildPlugin.ps1 -Idea "$HOME\AppData\Local\Programs\IntelliJ IDEA"

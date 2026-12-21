@@ -161,7 +161,8 @@ final class SpellFetch {
         boolean talents=TalentCatalog.LINE.matcher(source).find();
         var classes=previous!=null?CLASSES.stream().filter(c->previous.containsKey(branch+"-"+c+".tsv")).toList():
             fetch.context.cls().isEmpty()?CLASSES:List.of(fetch.context.cls());
-        boolean talentOnly=previous!=null?classes.isEmpty():talents&&needed.isEmpty();
+        boolean overrides=EffectEditor.OPTION.matcher(source).find();
+        boolean talentOnly=previous!=null?classes.isEmpty():talents&&needed.isEmpty()&&!overrides;
         var tables=new TreeMap<String,List<String[]>>();
         boolean cachedTrees=!fetch.refresh&&out.containsKey("build")&&out.containsKey(TalentCatalog.TREES)
             &&out.containsKey(TalentCatalog.SPECS);
@@ -177,6 +178,7 @@ final class SpellFetch {
                 storeTrees(traits);
             }
         }else if(!fetch.refresh&&out.containsKey("build")&&(!talents||cachedTrees)
+            &&(!overrides||EffectCatalog.ready(out,fetch.context.cls()))
             &&classes.stream().allMatch(c->out.containsKey(branch+"-"+c+".tsv"))){
             for(String cls:classes)tables.put(cls,text(out,branch+"-"+cls+".tsv").lines()
                 .map(row->row.split("\\t",-1)).filter(row->row.length==8).toList());
@@ -188,9 +190,12 @@ final class SpellFetch {
             String traits=cachedTrees?text(out,TalentCatalog.TREES):fetch.dbc("trait_data");
             definitions(traits,"t");
             if(specs.isEmpty()||definitions.isEmpty())throw new IOException("No class definitions");
+            var dumps=new LinkedHashMap<String,String>();
             for(String cls:classes){
                 if(!CLASSES.contains(cls))throw new IOException("Unknown class");
-                var rows=parse(cls,fetch.raw("SpellDataDump/"+cls+fetch.suffix+".txt"));
+                String dump=fetch.raw("SpellDataDump/"+cls+fetch.suffix+".txt");
+                dumps.put(cls,dump);
+                var rows=parse(cls,dump);
                 tables.put(cls,rows);
             }
             if(cachedTrees&&!build.equals(text(out,"build"))){
@@ -201,6 +206,25 @@ final class SpellFetch {
             }
             if(!traits.lines().findFirst().orElse("").contains(build))throw new IOException("Talent and spell builds differ. Retry later.");
             storeTrees(traits);
+            Map<String,String[]> values;
+            try{values=EffectCatalog.values(fetch.dbc("sc_spell_data"),build);}
+            catch(IOException ex){
+                fetch.check();
+                fetch.partialEffects=true;
+                values=Map.of();
+            }
+            if((overrides&&fetch.context.cls().isEmpty())||(previous!=null&&EffectCatalog.full(previous))
+                ||(fetch.refresh&&fetch.context.cls().isEmpty()&&EffectCatalog.full(out))){
+                String all=fetch.raw("SpellDataDump/allspells"+fetch.suffix+".txt");
+                if(!all.lines().findFirst().orElse("").contains(build+" "+(fetch.context.ptr()?"PTR":"Live")))
+                    throw new IOException("Effect dump build mismatch");
+                EffectCatalog.storeAll(out,all,values);
+            }
+            // A spell may be shared by multiple classes. Keep the actual class dump indexes.
+            for(var dump:dumps.entrySet()){
+                fetch.check();
+                EffectCatalog.store(out,dump.getKey(),dump.getValue(),values);
+            }
         }
         var ids=new TreeSet<String>();
         var talentIds=new TreeSet<String>();

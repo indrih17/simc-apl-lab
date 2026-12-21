@@ -54,6 +54,10 @@ final class ReportHistory extends JPanel {
         tree.setCellRenderer(new DefaultTreeCellRenderer(){
             @Override public Component getTreeCellRendererComponent(JTree t,Object value,boolean selected,boolean expanded,boolean leaf,int row,boolean focus){
                 super.getTreeCellRendererComponent(t,value,selected,expanded,leaf,row,focus);
+                if(value instanceof DefaultMutableTreeNode node){
+                    if(node.getUserObject() instanceof Run)setIcon(AllIcons.General.History);
+                    if(node.getUserObject() instanceof Page)setIcon(LabIcons.REPORT);
+                }
                 putClientProperty("html.disable",Boolean.TRUE);
                 return this;
             }
@@ -131,7 +135,7 @@ final class ReportHistory extends JPanel {
         }else if(selected() instanceof Run r){
             if(r.complete()){
                 menu(m,"Open report",this::open);
-                menu(m,"Open in browser",()->com.intellij.ide.BrowserUtil.browse(r.dir().resolve("index.html").toUri()));
+                menu(m,"Open in browser",()->Reports.open(project,r.id(),"index",true));
             }
             if(!snapshot.busy()&&r.total()>0&&r.id().endsWith("-sim")){
                 if(!r.complete())menu(m,"Resume from snapshot",()->Replay.start(project,r,true));

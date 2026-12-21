@@ -56,6 +56,7 @@ jobs:
           $archive = [IO.Compression.ZipFile]::OpenRead($jar.FullName)
           try {
             foreach ($path in Get-Content template.txt) {
+              if ($path -eq ".gitignore") { $path = "guardian-ignore.txt" }
               if (!$archive.GetEntry("lab/assets/template/$path")) { throw "Missing $path" }
             }
           } finally { $archive.Dispose() }

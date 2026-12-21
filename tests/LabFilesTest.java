@@ -13,6 +13,7 @@ public class LabFilesTest {
         Path dir = Path.of(args[0]);
         Path project = dir.resolve("New Lab");
         LabFiles.create(project, "");
+        assert Files.mismatch(Path.of("examples/Guardian/.gitignore"), project.resolve(".gitignore")) == -1;
         assert !Files.exists(project.resolve("Suite/settings.txt"));
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("5:120");
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("$(lab_targets)=1,2,3,4,5");

@@ -228,20 +228,24 @@ public final class Experiments extends DumbAwareAction {
         private final javax.swing.Timer debounce=new javax.swing.Timer(420,e->estimate());
         private int generation;
         private final JCheckBox auto = new JCheckBox("Auto", true);
+        private final JCheckBox targetChart = new JCheckBox("Show DPS by target count chart", true);
         private final JComboBox<String> viewer = new ComboBox<>(new String[]{"IDEA", "Browser", "None"});
         private final EnginePicker engines;
         private final JButton characters = new JButton("Import /simc...");
         private final JComboBox<String> characterDir=new ComboBox<>(),scenarioDir=new ComboBox<>();
         private final JPanel filters=new JPanel(new FlowLayout(FlowLayout.LEADING,6,0));
         private boolean rebuilding;
-        private void directories(JComboBox<String> box,Collection<String> paths){
-            var old=box.getSelectedItem();
+        private Collection<String> scenarioFolders(Collection<String> paths){
             var all=new TreeSet<String>(String.CASE_INSENSITIVE_ORDER);
             for(String path:paths)for(int i=path.indexOf('/');i>=0;i=path.indexOf('/',i+1))all.add(path.substring(0,i+1));
+            return all;
+        }
+        static void directories(JComboBox<String> box,Collection<String> all){
+            var old=box.getSelectedItem();
             box.removeAllItems();
             box.addItem("All folders");
             all.forEach(box::addItem);
-            if(old instanceof String s&&all.contains(s))box.setSelectedItem(s);
+            if(old instanceof String s)all.stream().filter(s::equalsIgnoreCase).findFirst().ifPresent(box::setSelectedItem);
         }
         private void filter(){
             if(rebuilding||profiles==null)return;
@@ -303,6 +307,7 @@ public final class Experiments extends DumbAwareAction {
             debounce.setRepeats(false);
             auto.addActionListener(event -> { threads.setEnabled(!auto.isSelected()); updated(); });
             viewer.addActionListener(event -> updated());
+            targetChart.addActionListener(event -> updated());
             if (root == null || !Reports.ours(project) || !TrustedProjects.isProjectTrusted(project)) {
                 status.setText("Open and trust a SimC APL Lab project to select profiles.");
                 return;
@@ -354,8 +359,8 @@ public final class Experiments extends DumbAwareAction {
                     table.getTableHeader().setReorderingAllowed(false);
                     profiles.load(checked);
                     rebuilding=true;
-                    directories(characterDir,library.characters.keySet());
-                    directories(scenarioDir,scenarios);
+                    directories(characterDir,profiles.groups.keySet());
+                    directories(scenarioDir,scenarioFolders(scenarios));
                     rebuilding=false;
                     filter();
                     profiles.addTableModelListener(event -> updated());
@@ -435,6 +440,7 @@ public final class Experiments extends DumbAwareAction {
                 auto.setSelected(pending.threads() == 0);
                 threads.setValue(Math.max(1, pending.threads()));
                 threads.setEnabled(!auto.isSelected());
+                targetChart.setSelected(pending.targetChart());
                 viewer.setSelectedIndex(switch (pending.viewer()) { case "browser" -> 1; case "none" -> 2; default -> 0; });
                 if (profiles != null) profiles.load(pending.trials());
                 updateCount();
@@ -459,7 +465,7 @@ public final class Experiments extends DumbAwareAction {
                 throw new ConfigurationException("Restore missing profiles or scenarios and sync, or choose Clear missing selections.");
             return new SimulationOptions((int)iterations.getValue(), auto.isSelected() ? 0 : (int)threads.getValue(),
                 switch (viewer.getSelectedIndex()) { case 1 -> "browser"; case 2 -> "none"; default -> "idea"; },
-                pending.details(), pending.apl(), pending.variants(), trials, engines.id(), engines.mode(),(int)cpu.getValue());
+                pending.details(), pending.apl(), pending.variants(), trials, engines.id(), engines.mode(), (int)cpu.getValue(), targetChart.isSelected());
         }
 
         @Override protected JComponent createEditor() {
@@ -471,6 +477,10 @@ public final class Experiments extends DumbAwareAction {
                 preset.addActionListener(event -> iterations.setValue(count));
                 iterationRow.add(preset);
             }
+            var reportRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 0));
+            reportRow.add(viewer);
+            reportRow.add(targetChart);
+            targetChart.setToolTipText("Show the chart for scenarios run with multiple target counts.");
             var threadRow = new JPanel(new FlowLayout(FlowLayout.LEADING, 5, 0));
             ((JSpinner.DefaultEditor)threads.getEditor()).getTextField().setColumns(4);
             threadRow.add(auto);
@@ -487,7 +497,7 @@ public final class Experiments extends DumbAwareAction {
             return FormBuilder.createFormBuilder()
                 .addLabeledComponent("Iterations", iterationRow)
                 .addLabeledComponent("Threads", threadRow)
-                .addLabeledComponent("Report", viewer)
+                .addLabeledComponent("Report", reportRow)
                 .addLabeledComponent("Engine", engines.controls)
                 .addComponentToRightColumn(engines.version)
                 .addComponent(management)
@@ -565,6 +575,8 @@ public final class Experiments extends DumbAwareAction {
             boolean header(){return profile==null;}
         }
         final List<Line> lines=new ArrayList<>();
+        private final List<Line> tree=new ArrayList<>();
+        final Map<String,Integer> groups=new LinkedHashMap<>();
         private final Set<String> closed=new HashSet<>();
         private String folder="";
         void toggle(int row){
@@ -574,10 +586,26 @@ public final class Experiments extends DumbAwareAction {
             showFolder(folder);
         }
         void showFolder(String directory){
-            folder=directory;
+            // Index the complete tree, so collapsed groups are still selectable.
+            int header=groups.getOrDefault(directory,-1);
+            folder=header<0?"":directory;
+            int rootDepth=header<0?-1:tree.get(header).depth();
             lines.clear();
+            int collapsedDepth=Integer.MAX_VALUE;
+            for(int i=header+1;i<tree.size();i++){
+                var line=tree.get(i);
+                if(line.depth()<=rootDepth)break;
+                if(line.depth()>collapsedDepth)continue;
+                collapsedDepth=line.header()&&closed.contains(line.path())?line.depth():Integer.MAX_VALUE;
+                lines.add(new Line(line.profile(),line.label(),line.path(),line.depth()-rootDepth-1));
+            }
+            fireTableDataChanged();
+        }
+        private void rebuildTree(){
+            tree.clear();
+            groups.clear();
             var grouped=new LinkedHashMap<String,List<Profile>>();
-            for(var p:rows)if(p.character().startsWith(directory))
+            for(var p:rows)
                 grouped.computeIfAbsent(p.character(),k->new ArrayList<>()).add(p);
             var names=grouped.keySet().stream().map(id->library.characters.get(id).name()).toList();
             var display=new LinkedHashMap<String,String>();
@@ -600,7 +628,6 @@ public final class Experiments extends DumbAwareAction {
                 labels.put(id,parts);
             });
             append(grouped,labels,0,"");
-            fireTableDataChanged();
         }
         private void append(Map<String,List<Profile>> items,Map<String,List<String>> labels,int depth,String parent){
             var branches=new TreeMap<String,Map<String,List<Profile>>>(String.CASE_INSENSITIVE_ORDER);
@@ -609,15 +636,17 @@ public final class Experiments extends DumbAwareAction {
                 if(parts.size()>depth+1)branches.computeIfAbsent(parts.get(depth),k->new LinkedHashMap<>()).put(id,items.get(id));
             }
             for(var entry:branches.entrySet()){
-                String path=parent+"/"+entry.getKey();
-                lines.add(new Line(null,entry.getKey()+" ("+entry.getValue().size()+")",path,depth));
-                if(!closed.contains(path))append(entry.getValue(),labels,depth+1,path);
+                String path=parent+entry.getKey()+"/";
+                groups.put(path,tree.size());
+                tree.add(new Line(null,entry.getKey()+" ("+entry.getValue().size()+")",path,depth));
+                append(entry.getValue(),labels,depth+1,path);
             }
             for(var id:items.keySet()){
                 var parts=labels.get(id);
                 if(parts.size()!=depth+1)continue;
-                String dir=id.substring(folder.length(),Math.max(folder.length(),id.lastIndexOf('/')+1));
-                for(var p:items.get(id))lines.add(new Line(p,dir+parts.getLast(),parent,depth));
+                String dir=id.substring(0,id.lastIndexOf('/')+1);
+                if(parent.regionMatches(true,0,dir,0,dir.length()))dir="";
+                for(var p:items.get(id))tree.add(new Line(p,dir+parts.getLast(),parent,depth));
             }
         }
         private final Set<Trial> checked = new HashSet<>();
@@ -650,6 +679,7 @@ public final class Experiments extends DumbAwareAction {
                 addRows(character,null);
                 for(String copy:character.copies())addRows(character,copy);
             }
+            rebuildTree();
             showFolder(folder);
         }
         private void addRows(Character character,String variant){

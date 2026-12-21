@@ -21,7 +21,8 @@ import javax.swing.Icon;
 /** No network or process work in the editor read action. A group is replaced only after a successful download. */
 public final class WowData extends AnAction implements DumbAware {
     enum Group {
-        CONSUMABLES("all consumables"), GEAR("gear in this file"), SPELLS("spells and talents"), BUFFS("raid buffs and debuffs");
+        CONSUMABLES("all consumables"), GEAR("gear in this file"), SPELLS("spells and talents"),
+        BUFFS("raid buffs and debuffs"), RACIALS("racial abilities");
         final String label;
         Group(String label){this.label=label;}
     }
@@ -144,13 +145,63 @@ public final class WowData extends AnAction implements DumbAware {
         var project=file.getProject();
         Document doc=file.getViewProvider().getDocument();
         if(doc==null)return;
-        var context=SpellCatalog.context(file.getVirtualFile(),doc,Math.min(offset,doc.getTextLength()));
+        int at=Math.min(offset,doc.getTextLength());
+        var selection=SpellCatalog.selection(file,doc,at);
+        var selected=selection.context();
+        String input=group==Group.SPELLS&&!wholeGroup?scope(doc.getText(),at):doc.getText();
+        if(group==Group.GEAR&&UseItem.parse(doc.getCharsSequence().subSequence(
+                doc.getLineStartOffset(doc.getLineNumber(at)),doc.getLineEndOffset(doc.getLineNumber(at))))!=null&&!wholeGroup){
+            // A gutter download in an APL should not run gear simulations for unrelated actors.
+            var named=new StringBuilder();
+            for(int i=0;i<doc.getLineCount();i++){
+                int start=doc.getLineStartOffset(i);
+                var row=doc.getImmutableCharSequence().subSequence(start,doc.getLineEndOffset(i));
+                if(UseItem.parse(row)!=null&&SpellCatalog.forEditor(file,doc,start).ptr()==selected.ptr())
+                    named.append(row).append('\n');
+            }
+            input=named.toString();
+        }
+        if(group==Group.SPELLS&&SpellFetch.ACTION.matcher(input).find()){
+            if(selected.cls().isEmpty()&&!selection.choices().isEmpty()){
+                var options=new ArrayList<String>();
+                for(var c:selection.choices())options.add(c.cls()+" ("+c.branch()+")");
+                options.add("Cancel");
+                int answer=Messages.showDialog(project,"Choose a class for this spell download.",
+                    "SimC Spell Data",options.toArray(String[]::new),options.size()-1,Messages.getQuestionIcon());
+                if(answer<0||answer>=selection.choices().size())return;
+                selected=selection.choices().get(answer);
+            }
+            if(!selected.cls().isEmpty()){
+                var filtered=new StringBuilder();
+                for(int i=0;i<doc.getLineCount();i++){
+                    int start=doc.getLineStartOffset(i);
+                    String row=doc.getImmutableCharSequence().subSequence(start,doc.getLineEndOffset(i)).toString();
+                    if(!wholeGroup&&TalentCatalog.LINE.matcher(row).find())continue;
+                    var owner=SpellCatalog.forEditor(file,doc,start);
+                    if(owner.cls().isEmpty()||owner.cls().equals(selected.cls())&&owner.ptr()==selected.ptr())
+                        filtered.append(row).append('\n');
+                }
+                input=filtered.toString();
+            }
+        }
+        var slots=new HashSet<Trinkets.Slot>();
+        if(group==Group.GEAR){
+            for(int i=0;i<doc.getLineCount();i++){
+                int start=doc.getLineStartOffset(i);
+                var row=doc.getImmutableCharSequence().subSequence(start,doc.getLineEndOffset(i));
+                if(UseItem.parse(row)==null)continue;
+                var owner=SpellCatalog.forEditor(file,doc,start);
+                if(owner.ptr()!=selected.ptr())continue;
+                for(var actor:Trinkets.actors(file,doc,start,owner))slots.addAll(actor.slots().values());
+            }
+        }
+        var context=selected;
         boolean ptr=context.ptr();
         String key=key(group,ptr);
         var job=new Job(group);
         if(busy.putIfAbsent(key,job)!=null)return;
         WowSettings.cacheChanged();
-        String source=group==Group.SPELLS&&!wholeGroup?scope(doc.getText(),offset):doc.getText();
+        String source=input;
         boolean trusted=TrustedProjects.isTrusted(project);
         DaemonCodeAnalyzer.getInstance(project).restart();
         new Task.Backgroundable(project,"SimC · "+group.label+" · "+context.branch(),true){
@@ -163,6 +214,7 @@ public final class WowData extends AnAction implements DumbAware {
                         try{engine=EngineSettings.defaultEngine(project);}catch(IOException ignored){}
                     }
                     var fetch=new WowFetch(indicator,context,engine,refresh);
+                    fetch.profileSlots.addAll(slots);
                     job.fetch=fetch;
                     job.check();
                     Files.createDirectories(location());

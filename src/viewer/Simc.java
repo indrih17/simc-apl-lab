@@ -78,9 +78,8 @@ public final class Simc {
                 case "SPELL", "HEAD", "LIST" -> java.awt.Font.BOLD;
                 default -> java.awt.Font.PLAIN;
             };
-            var attributes = new com.intellij.openapi.editor.markup.TextAttributes(
-                new com.intellij.ui.JBColor(light, dark), null, null, null, style);
-            keys=new TextAttributesKey[]{TextAttributesKey.createTextAttributesKey("SIMC_RAIDBOTS_"+name(), attributes)};
+            keys=new TextAttributesKey[]{TextAttributesKey.createTextAttributesKey("SIMC_RAIDBOTS_"+name(), new com.intellij.openapi.editor.markup.TextAttributes(
+                new com.intellij.ui.JBColor(light, dark), null, null, null, style))};
         }
     }
 

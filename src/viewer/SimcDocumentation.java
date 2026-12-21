@@ -21,19 +21,26 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
         if (document == null || offset < 0 || offset >= document.getTextLength()) return List.of();
         int line = document.getLineNumber(offset), start = document.getLineStartOffset(line);
         var text = document.getImmutableCharSequence().subSequence(start, document.getLineEndOffset(line));
-        Doc doc = WowSettings.allows(WowData.Group.SPELLS)
-            ? lookup(text, offset - start, SpellCatalog.context(file.getVirtualFile(),document,offset))
-            : lookup(text, offset - start);
-        return doc == null ? List.of() : List.of(doc);
+        var use=WowSettings.allows(WowData.Group.GEAR)?UseItem.parse(text):null;
+        var ctx=WowSettings.allows(WowData.Group.SPELLS)||use!=null?SpellCatalog.forEditor(file,document,offset):
+            new SpellCatalog.Context("","",false);
+        var actors=use==null?List.<Trinkets.Actor>of():Trinkets.actors(file,document,offset,ctx);
+        Doc doc=lookup(text,offset-start,ctx,actors);
+        return doc == null ? List.of() : List.of(new Doc(doc.title(),doc.body(),doc.id(),doc.iconKey(),doc.ptr(),file.getProject()));
     }
 
     private static final String WIKI = "https://github.com/simulationcraft/simc/wiki/";
     private static final String EXPRESSIONS = "Action-List-Conditional-Expressions";
     private static final Map<String,BufferedImage> ICONS = new ConcurrentHashMap<>();
     static void reset(){ICONS.clear();TalentCatalog.reset();TreeView.reset();}
+    private static byte[] imageBytes(String key,boolean ptr){
+        if(key.startsWith("item:"))return WowData.data(WowData.Group.GEAR,ptr).get(key.substring(5)+".jpg");
+        if(key.startsWith("racial:"))return WowData.data(WowData.Group.RACIALS,ptr).get(key.substring(7)+".jpg");
+        return SpellCatalog.data(ptr).get(key+".jpg");
+    }
     static BufferedImage icon(String id,boolean ptr){
         return ICONS.computeIfAbsent(ptr+":"+id,key->{
-            byte[] jpg=SpellCatalog.data(ptr).get(id+".jpg");
+            byte[] jpg=imageBytes(id,ptr);
             if(jpg==null)return null;
             try{return ImageIO.read(new ByteArrayInputStream(jpg));}
             catch(IOException e){return null;}
@@ -67,29 +74,39 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
         };
     }
 
-    record Doc(String title, String body, String id, String iconKey, boolean ptr) implements DocumentationTarget {
+    record Doc(String title, String body, String id, String iconKey, boolean ptr,
+               com.intellij.openapi.project.Project project) implements DocumentationTarget {
 
+        Doc(String title,String body,String id,String iconKey,boolean ptr){this(title,body,id,iconKey,ptr,null);}
         Doc(String title, String body) { this(title, body, "", "", false); }
         public Pointer<Doc> createPointer() { return Pointer.hardPointer(this); }
         public TargetPresentation computePresentation() {
             var builder = TargetPresentation.builder(title);
+            if(OptionHelp.labTitle(title))builder.icon(LabIcons.LOGO);
             if (!iconKey.isEmpty() && icon(iconKey,ptr) != null) builder.icon(new ImageIcon(icon(iconKey,ptr)));
             return builder.presentation();
         }
         String html() {
-            byte[] jpg=iconKey.isEmpty()?null:SpellCatalog.data(ptr).get(iconKey+".jpg");
+            if(OptionHelp.labTitle(title))return "<div class='definition'><code><b>"+title+
+                "</b></code></div><div class='content'>"+body+"</div>";
+            byte[] jpg=iconKey.isEmpty()?null:imageBytes(iconKey,ptr);
             String image = jpg==null || icon(iconKey,ptr)==null ? ""
                 : "<img src='data:image/jpeg;base64,"+Base64.getEncoder().encodeToString(jpg)
                     +"' width='28' height='28' valign='middle'>&nbsp;";
-            String base = "https://www.wowhead.com/" + (ptr ? "ptr-2/" : "") + "spell=";
+            boolean gear=iconKey.startsWith("item:");
+            String base = "https://www.wowhead.com/" + (ptr ? "ptr-2/" : "") + (gear?"item=":"spell=");
             String wowhead = id.isEmpty() ? "" : "<a href='" + base + id
                 + "'>Wowhead #" + id + "</a>&nbsp; &middot; &nbsp;";
             if (id.equals("50334") && title.contains(".bs_inc"))
                 wowhead = "<a href='" + base + "50334'>Berserk</a> / "
                     + "<a href='" + base + "102558'>Incarnation</a> &middot; ";
+            String link = gear?"<a href='"+WIKI+reference("use_item")+"'>SimC documentation</a>":
+                EffectEditor.spellSource(this) != null
+                ? "<a href='simc-spell:" + id + "'>SimC SpellData</a>"
+                : "<a href='" + WIKI + (title.endsWith("talents") ? "Characters#talents" : !id.isEmpty() && !title.contains(".") && !title.equals("refreshable") ? "ActionLists#spells" : reference(title)) + "'>SimC documentation</a>";
             return "<div class='definition'>" + image + "<code><b>" + title + "</b></code></div>"
                 + "<div class='content'>" + body + "<p>" + wowhead
-                + "<a href='" + WIKI + (title.endsWith("talents") ? "Characters#talents" : !id.isEmpty() && !title.contains(".") && !title.equals("refreshable") ? "ActionLists#spells" : reference(title)) + "'>SimC documentation</a></p></div>";
+                + link + "</p></div>";
         }
         public DocumentationResult computeDocumentation() {
             return DocumentationResult.documentation(html());
@@ -121,7 +138,7 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
         };
     }
 
-    private static String escape(String text) {
+    static String escape(String text) {
         return text.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
     }
 
@@ -134,6 +151,15 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
             spell = action;
         } else if (!describe) return new Doc(path,body);
         if(!WowSettings.allows(WowData.Group.SPELLS))return describe?null:new Doc(path,body);
+        var racial=Racials.BY_NAME.get(spell);
+        if(racial!=null&&describe&&!domain.equals("talent")){
+            var item=racial.item(context);
+            String summary=TERMS.getOrDefault(spell,racial.race()+" racial ability.");
+            if(item==null)return new Doc(path,escape(summary));
+            String detail=item.effect().isBlank()?summary:item.effect();
+            return new Doc(path,"<b>"+escape(item.name())+"</b> &middot; "+escape(racial.race())+
+                "<p>"+escape(detail)+"</p>",item.id(),"racial:"+item.image(),context.ptr());
+        }
         var match = SpellCatalog.find(context,domain,spell);
         if (match == null) return body==null || body.isEmpty() ? null : new Doc(path,body);
         String spec = context.spec().isEmpty() ? match.specs() : context.spec();
@@ -148,7 +174,7 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
             body = header + (description.isEmpty() ? "" : "<p>"+escape(description)+"</p>");
             if (!match.stats().isEmpty()) body += "<p><small>"+escape(match.stats())+"</small></p>";
         } else body += "<p>" + header + "</p>";
-        return new Doc(path,body,match.id(),match.icon(),context.ptr());
+        return new Doc(path,body+EffectEditor.links(match.id(),context.ptr()),match.id(),match.icon(),context.ptr());
     }
 
     // Wowhead expands conditional text for its default core rune and leaves item scaling as a formula.
@@ -236,10 +262,31 @@ public final class SimcDocumentation implements DocumentationTargetProvider, Dum
         return lookup(line,offset,new SpellCatalog.Context("","",false));
     }
     static Doc lookup(CharSequence line, int offset, SpellCatalog.Context context) {
+        return lookup(line,offset,context,List.of());
+    }
+    static Doc lookup(CharSequence line,int offset,SpellCatalog.Context context,List<Trinkets.Actor> actors){
+        if(WowSettings.allows(WowData.Group.GEAR)){
+            var use=UseItem.parse(line);
+            if(use!=null&&offset>=use.start()&&offset<use.end()){
+                var item=UseItem.find(use.token(),context.ptr());
+                if(item!=null){
+                    item=Trinkets.view(item,actors).item();
+                    String effect=item.effect().isBlank()?"Refresh equipment to load the on-use effect.":"Use: "+escape(item.effect()).replace("\n","<br>");
+                    return new Doc(escape(item.name()),effect,item.id(),"item:"+item.image(),context.ptr());
+                }
+                return new Doc(use.token(),"Equipped item selected for its on-use effect. Download equipment data to inspect it.");
+            }
+        }
+        var override=EffectEditor.OPTION.matcher(line);
+        if(override.find()){
+            if(offset>=override.start(1)&&offset<override.end(1))
+                return ClassDump.help(OptionHelp.lookup(line,override.start(1)),context);
+            if(WowSettings.allows(WowData.Group.SPELLS))return EffectEditor.hover(line,offset,context);
+        }
         var match=TalentCatalog.LINE.matcher(line);
         if(match.find())return talents(match,offset,context);
         Doc option=OptionHelp.lookup(line,offset);
-        if(option!=null)return option;
+        if(option!=null)return ClassDump.help(option,context);
         var scan = new Simc.Scan();
         String action = "", parameter = "";
         for (scan.start(line); scan.getTokenType() != null; scan.advance()) {

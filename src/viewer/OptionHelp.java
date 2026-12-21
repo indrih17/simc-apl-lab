@@ -6,7 +6,29 @@ import static lab.simc.SimcDocumentation.Doc;
 import static lab.simc.SimcDocumentation.glossary;
 
 final class OptionHelp {
-    private static final Pattern ASSIGN = Pattern.compile("(?i)^\\h*(\\$\\(lab_targets\\)|[\\w.]+)\\h*\\+?=\\h*");
+    private static final Pattern ASSIGN = Pattern.compile("(?i)^\\h*([\\w.]+)\\h*\\+?=\\h*");
+    private static final Pattern LAB = Pattern.compile("(?i)^\\h*(?:(\\$\\(lab_\\w+\\))|#\\h*(lab_\\w+|class))\\h*=\\h*([^#\\r\\n]*)");
+    private static final Map<String,String> LAB_HELP=Map.of(
+        "$(lab_targets)","Runs one scenario per target count. For example, 1,5:120 runs one target for max_time and five for 120 seconds.",
+        "$(lab_character)","Scenario character metadata. The experiment uses the character selected in Edit Simulation.",
+        "$(lab_baseline)","Scenario baseline metadata. An experiment uses its selected profile for the comparison.",
+        "lab_name","Display name for a character or talent build in APL Lab.",
+        "lab_spec","Specialization used to match a talent build to a character.",
+        "class","Tells the APL Lab editor which class to use for SpellData lookups.");
+    static boolean labTitle(String title){
+        return (title.startsWith("$(lab_")||title.startsWith("# "))&&LAB_HELP.containsKey(title.replaceFirst("^# ",""));
+    }
+    static Doc labDirective(CharSequence line){
+        var m=LAB.matcher(line);
+        if(!m.find())return null;
+        String key=(m.group(1)==null?m.group(2):m.group(1)).toLowerCase(Locale.ROOT);
+        String body=LAB_HELP.get(key);
+        if(body==null)return null;
+        if(key.equals("class")){
+            if(!WowData.CLASSES.contains(m.group(3).strip().replace("\"","").replace("_","").toLowerCase(Locale.ROOT)))return null;
+        }
+        return new Doc(m.group(1)==null?"# "+key:key,"SimC APL Lab extension. "+body);
+    }
     private static final Set<String> SLOTS = Set.of("head","neck","shoulder","shoulders","back","chest","shirt",
         "tabard","wrist","wrists","hands","waist","legs","feet","finger1","finger2","trinket1","trinket2",
         "main_hand","off_hand","ranged");
@@ -21,7 +43,6 @@ final class OptionHelp {
         buff_stack_uptime_timeline With buff_uptime_timeline enabled, 1 weights active time by the number of stacks. 0 counts active time equally at any stack count.
         collect_action_sequence 1 records sample action sequences for the report. 0 skips recording them. The APL still executes normally.
         chart_show_relative_difference 1 adds differences between results to comparison charts. Differences are shown as percentages by default. 0 hides the comparison labels.
-        $(lab_targets) APL Lab runs one scenario per target count. For example, 1,5:120 runs one target for max_time and five for 120 seconds.
         desired_targets Number of enemy targets to simulate. Use a single count or use $(lab_targets) for a sweep.
         fight_style Selects an encounter preset. Patchwerk models stationary combat and can reset custom raid events.
         fixed_time 1 ends combat at the scheduled time. 0 allows target health to determine when the fight ends.
@@ -50,6 +71,17 @@ final class OptionHelp {
         midnight.crucible_of_erratic_energies_violence 1 enables Protocol of Violence, increasing the trinket proc rate.
         override.bloodlust 1 enables automatic Bloodlust. Use 0 when scheduling it explicitly with raid_events.
         override.bleeding 1 treats the target as bleeding without dealing damage. With 0, actual bleeds still count.
+        override.blessing_of_the_bronze Reduce movement ability cooldowns with Blessing of the Bronze.
+        override.mortal_wounds Apply the Mortal Wounds healing reduction.
+        override.allow_potions Allow potion use.
+        override.allow_flasks Allow flask use.
+        override.allow_food Allow food buffs.
+        override.allow_augmentations Allow augmentation runes.
+        override.target_health Set target health values.
+        override.spell_data Override a SimulationCraft spell data field.
+        override.player.spell_data Override spell data for this character.
+        override.precombat_state Set the character's initial combat state.
+        override.item_slot. Override equipment for a named slot.
         override.arcane_intellect Apply the Arcane Intellect raid buff to increase Intellect.
         override.power_word_fortitude Apply Power Word: Fortitude to increase Stamina.
         override.battle_shout Apply Battle Shout to increase attack power.
@@ -104,6 +136,14 @@ final class OptionHelp {
         player_if Evaluate this condition for each player. Only players with a nonzero result receive the event.
         """);
 
+    static final Map<String,String> OVERRIDES=new TreeMap<>();
+    static {
+        OPTIONS.forEach((key,help)->{if(key.startsWith("override."))OVERRIDES.put(key,help);});
+    }
+    static boolean toggle(String key){
+        return OVERRIDES.containsKey(key)&&!key.endsWith("spell_data")&&!key.equals("override.target_health")
+            &&!key.equals("override.precombat_state")&&!key.equals("override.item_slot.");
+    }
     static String reference(String key){
         if(key.equals("raid_events")||key.startsWith("raid_events."))return "RaidEvents";
         if(SLOTS.contains(key)||ITEMS.containsKey(key))return "Equipment";
@@ -114,6 +154,11 @@ final class OptionHelp {
 
     static Doc lookup(CharSequence line,int offset){
         if(offset<0||offset>=line.length())return null;
+        var lab=labDirective(line);
+        if(lab!=null){
+            int comment=line.toString().indexOf('#',line.toString().indexOf('=')+1);
+            return comment<0||offset<comment?lab:null;
+        }
         char c=line.charAt(offset);
         if(!Character.isLetterOrDigit(c)&&c!='_'&&c!='$')return null;
         var m=ASSIGN.matcher(line);
@@ -145,10 +190,11 @@ final class OptionHelp {
                 if(comma>=0)return null;
             }
         }
+        if(key.equals("death_knight")||key.equals("demon_hunter"))key=key.replace("_","");
         if(WowData.CLASSES.contains(key))return offset<m.end(1)?new Doc(key,"Create a "+key+" character with the given name. Set ptr before this line to choose the data branch."):null;
         if(gear)return new Doc(key,"Equip an item in the "+key.replace('_',' ')+" slot. The id selects the item and bonus_id describes its variant.");
         String body=OPTIONS.get(key);
-        if(body!=null&&key.startsWith("override."))body+=" 1 enables the override, 0 disables it.";
+        if(toggle(key))body+=" 1 enables the override, 0 disables it.";
         return body==null?null:new Doc(key,body);
     }
 }

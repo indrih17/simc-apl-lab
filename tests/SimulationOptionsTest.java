@@ -12,7 +12,8 @@ public final class SimulationOptionsTest {
         var second = new SimulationOptions(1_000, 3, "browser", SimulationOptions.DETAILS,
             "examples/Frost/apl.simc", "examples/Frost/comparisons.simc",
             List.of(new Trial("M+", new Profile("mplus_char", "alt"))));
-        var bound = new SimulationOptions(100,2,"idea",first.details(),first.apl(),first.variants(),first.trials(),"choice","ptr",50);
+        var bound = new SimulationOptions(100,2,"idea",first.details(),first.apl(),first.variants(),first.trials(),"choice","ptr",50,false);
+        assert first.targetChart() && SimulationOptions.read(first.toElement()).targetChart();
         assert SimulationOptions.read(bound.toElement()).equals(bound);
         assert first.engineId().isEmpty() && first.gameData().equals("inherit");
         Path root=Files.createTempDirectory("simc-engine-test");
@@ -28,6 +29,7 @@ public final class SimulationOptionsTest {
         try(var in=Files.newInputStream(snap)){props.loadFromXML(in);}
         assert props.getProperty("game_data").equals("ptr")&&props.getProperty("engine_id").equals("choice");
         assert props.getProperty("engine_name").equals(entry.name());
+        assert props.getProperty("target_chart").equals("false");
         assert props.getProperty("cpu_percent").equals("50")&&first.cpuPercent()==100;
         String hash=java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest());
         assert Replay.match(hash,List.of(exe)).equals(exe);
@@ -48,6 +50,7 @@ public final class SimulationOptionsTest {
             Properties data = new Properties();
             try (var in = Files.newInputStream(snapshot)) { data.loadFromXML(in); }
             assert data.getProperty("threads").equals("3");
+            assert data.getProperty("target_chart").equals("true");
             assert data.getProperty("report_viewer").equals("browser");
             assert data.getProperty("matrix").equals("M+=mplus_char:alt");
             assert data.getProperty("name").equals("Guardian & Frost");

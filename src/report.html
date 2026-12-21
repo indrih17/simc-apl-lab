@@ -43,6 +43,28 @@ tbody+tbody .metric{border-top:1px solid var(--edge)}
 .baseline td{background:#252629}
 .delta{margin-left:7px;font-weight:600}
 #legend{margin-top:14px}
+.scaling{margin-top:22px;border:1px solid var(--edge);background:#222326;border-radius:10px;padding:16px}
+.scaling summary{cursor:pointer;font-size:17px;font-weight:600}
+.scaling summary span{margin-left:8px;font-size:13px;font-weight:400;color:var(--muted)}
+.chart-tools,.chart-buttons{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chart-tools{justify-content:space-between;margin:14px 0}
+.scaling button{color:var(--muted);background:#292b30;border:1px solid #44474d;border-radius:6px;padding:5px 10px;cursor:pointer;font:inherit;font-size:13px}
+.scaling button:disabled{opacity:.45;cursor:default}
+.scaling button:enabled:hover{color:white;border-color:#83909b}
+.scaling button[aria-pressed=true]{background:#193c3b;border-color:#397e76;color:#93f6de}
+.chart-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,32%);gap:20px;align-items:center}
+.chart-plot{min-width:0;overflow:auto}
+.chart-plot svg{display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;touch-action:pan-y}
+.chart-key{max-height:320px;overflow:auto}
+.chart-key label,.chart-head{display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--edge)}
+.chart-head{justify-content:space-between;color:var(--muted);font-size:12px}
+.chart-key label{cursor:pointer;font-size:13px;overflow-wrap:anywhere}
+.chart-key label:hover{background:#303135}
+.chart-key input{accent-color:var(--line);margin:0;width:15px;height:15px;flex-shrink:0}
+.chart-key strong{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--line)}
+.chart-key input:not(:checked)~*{opacity:.45}
+.chart-note{margin-top:10px}
+@media(max-width:850px){.chart-grid{grid-template-columns:100%;gap:6px}.scaling{padding:10px}}
 @media(max-width:600px){
  body{padding:12px;font-size:13px}
  h1{font-size:21px}
@@ -75,8 +97,9 @@ const specs = new Set(r.scenarios.map(s => s.spec).filter(Boolean));
 const label = r.name.replace(/^APL Lab(?: |$)/, '').trim();
 $('name').textContent = [specs.size === 1 ? [...specs][0] : '', label].filter(Boolean).join(' · ') || 'APL comparison';
 $('mode').textContent = fmt(r.iterations) + ' iterations';
-$('meta').textContent = r.id.slice(9,15).match(/../g).join(':') + ' · ' + r.threads +
-  ' threads per scenario · ' + r.jobs + ' parallel · ' + (r.reused ? r.reused + ' reused · ' : '') + r.engineName + ' · ' + r.scenarios[0].game + ' · SimC ' + r.scenarios[0].version + ' / ' + r.engineHash.slice(0,12);
+$('meta').textContent = [r.id.slice(9,15).match(/../g).join(':'), r.threads + ' threads per scenario',
+  r.jobs && r.jobs + ' parallel', r.reused && r.reused + ' reused', r.engineName,
+  r.scenarios[0].game, 'SimC ' + r.scenarios[0].version, r.engineHash?.slice(0,12)].filter(Boolean).join(' · ');
 
 function groupBy(scenarios, key) {
   const groups = new Map();
@@ -155,9 +178,195 @@ function profile(scenarios, characterDetails, duplicateLabel) {
     profileTable(scenarios, details) + '</section>';
 }
 
+// Match only the runner's target sweeps. Older snapshots have no targets field.
+function sweeps(scenarios) {
+  const groups = new Map();
+  for (const s of scenarios) {
+    const match = /^(.+)\.([1-9]\d*)T$/.exec(s.scenario);
+    if (!match || ('targets' in s && Number(s.targets) !== Number(match[2]))) continue;
+    const [, fight, count] = match;
+    if (!groups.has(fight)) groups.set(fight, {fight, counts:new Set(), rows:new Map()});
+    const group = groups.get(fight);
+    group.counts.add(+count);
+    s.actors.forEach((actor, index) => {
+      const key = JSON.stringify([s.characterId ?? s.character, s.profileId ?? s.build, index ? actor.name : null]);
+      if (!group.rows.has(key)) group.rows.set(key, {s, name:index ? actor.name : 'Baseline', values:new Map(), bases:index ? new Map() : null});
+      const row = group.rows.get(key);
+      row.values.set(+count, actor.values);
+      // The runner puts this scenario's baseline first, independent of visibility.
+      if (index) row.bases.set(+count, s.actors[0].values);
+    });
+  }
+  return [...groups.values()].filter(g => g.counts.size > 1);
+}
+
+function chartRows(group, metric, gain = false) {
+  return [...group.rows.values()].map(row => ({
+    ...row, points:new Map([...row.values].map(([n, values]) => {
+      const mean = values[metric]?.mean;
+      if (!gain) return [n, mean];
+      const base = row.bases?.get(n)?.[metric]?.mean;
+      return [n, base > 0 && Number.isFinite(mean) ? (mean/base-1)*100 : undefined];
+    })
+      .filter(([,mean]) => Number.isFinite(mean)))
+  })).filter(row => row.points.size > 0);
+}
+
+function chart(group, id) {
+  const metrics = [['dps','Total DPS'],['prioritydps','Priority DPS']].filter(([key]) =>
+    r.metrics.includes(key) && chartRows(group,key).some(row => row.points.size > 1));
+  if (!metrics.length) return '';
+  const buttons = metrics.map(([key,label],i) =>
+    '<button data-metric="'+key+'" aria-pressed="'+(i===0)+'">'+label+'</button>').join('');
+  return '<details open class="scaling" data-chart="'+id+'"><summary>DPS by target count<span>'+esc(group.fight)+
+    '</span></summary><div class="chart-tools"><div class="chart-buttons">'+buttons+
+    '</div><div class="chart-buttons"><button data-relative aria-pressed="false">Difference %</button>'+
+    '<button data-gain aria-pressed="false">APL Gain %</button>'+
+    '<button data-all disabled>Show all</button></div></div><div class="chart-grid"><div class="chart-plot"></div>'+
+    '<div class="chart-key"></div></div><p class="sub chart-note"></p></details>';
+}
+
+function chartScale(values, relative) {
+  const lo = relative ? Math.min(0,...values) : 0;
+  const hi = Math.max(0,...values);
+  const raw = (hi-lo || 1)/5;
+  const unit = 10 ** Math.floor(Math.log10(raw));
+  const step = [1,2,2.5,5,10].find(k => k*unit >= raw)*unit;
+  const start = Math.floor(lo/step), end = Math.max(start+1,Math.ceil(hi/step));
+  return Array.from({length:end-start+1},(_,i) => (start+i)*step);
+}
+
+function mountChart(panel, group) {
+  const plot = panel.querySelector('.chart-plot'), key = panel.querySelector('.chart-key');
+  const relativeButton = panel.querySelector('[data-relative]');
+  const showAll = panel.querySelector('[data-all]');
+  const gainButton = panel.querySelector('[data-gain]');
+  const counts = [...group.counts].sort((a,b) => a-b);
+  const first = counts[0], last = counts.at(-1);
+  const palette = ['#68e5ce','#ffb361','#a7a2ff','#ff829e','#74c1ff','#d7e978'];
+  const hidden = new Set();
+  const rows = [...group.rows.values()];
+  const multiple = new Set(rows.map(row => row.s.characterId ?? row.s.character)).size > 1;
+  const labels = rows.map(({s,name}) => [
+    multiple && characterName(s), s.variant && s.baseline,
+    s.build && s.build !== 'Original talents' && s.build, name
+  ].filter(Boolean).join(' · '));
+  const color = i => palette[i] || 'hsl('+((i*137.5)%360)+' 80% 73%)';
+  let metric = panel.querySelector('[data-metric]').dataset.metric, mode = 'gain', focus = last;
+  function draw() {
+    if (!panel.open) return;
+    const gains = chartRows(group,metric,true);
+    gainButton.disabled = !gains.length;
+    gainButton.title = gains.length ? 'Compare each APL with its own baseline' : 'No matching baseline and APL values for this metric';
+    if (mode === 'gain' && !gains.length) mode = 'absolute';
+    const gain = mode === 'gain', relative = mode !== 'absolute';
+    relativeButton.setAttribute('aria-pressed',mode === 'difference');
+    gainButton.setAttribute('aria-pressed',gain);
+    const series = gain ? gains : chartRows(group,metric);
+    for (const row of series) {
+      row.i = rows.findIndex(item => item.values === row.values);
+      const label = labels[row.i];
+      row.label = labels.indexOf(label) === labels.lastIndexOf(label) ? label :
+        label+' · '+(row.s.profileId || row.s.buildId || row.i+1);
+    }
+    if (series.every(row => hidden.has(row.i))) hidden.delete(series[0].i);
+    const visible = series.filter(row => !hidden.has(row.i));
+    showAll.disabled = visible.length === series.length;
+    const ref = visible[0];
+    const value = (row,n) => {
+      const mean = row.points.get(n), base = ref.points.get(n);
+      return mode !== 'difference' ? mean : base > 0 && mean != null ? (mean/base-1)*100 : undefined;
+    };
+    const ticks = chartScale(visible.flatMap(row => counts.map(n => value(row,n)).filter(Number.isFinite)), relative);
+    const left = 76, top = 18, bottom = 244;
+    const width = Math.max(320,plot.clientWidth,counts.length*46+left);
+    const x = n => left+(n-first)/(last-first)*(width-left-22);
+    const y = v => bottom-(v-ticks[0])/(ticks.at(-1)-ticks[0])*(bottom-top);
+    const line = (x1,y1,x2,y2,stroke) => '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'"/>';
+    const text = (x,y,label,anchor='middle') => '<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" fill="currentColor">'+esc(label)+'</text>';
+    let svg = ticks.map(t => line(left,y(t),width-22,y(t),t===0?'#69717e':'#393c42')+
+      text(left-10,y(t)+4,relative ? fmt(t,4)+'%' : fmt(t,1),'end')).join('');
+    let tickX = -Infinity;
+    for (const n of counts) {
+      if (n !== first && n !== last && (x(n)-tickX < 36 || x(last)-x(n)<36)) continue;
+      svg += text(x(n),265,n);
+      tickX = x(n);
+    }
+    svg += text((width+left-22)/2,288,'Targets');
+    svg += '<g class="cursor">'+line(0,top,0,bottom,'#8993a2')+'</g>';
+    for (const row of visible) {
+      let path = '', dots = '', previous;
+      for (const n of counts) {
+        const v = value(row,n);
+        if (!Number.isFinite(v)) { previous = undefined; continue; }
+        path += (previous == null ? 'M' : 'L')+x(n)+','+y(v);
+        previous = n;
+        dots += '<circle data-count="'+n+'" cx="'+x(n)+'" cy="'+y(v)+'" r="4" stroke="#222326" stroke-width="1.5"/>';
+      }
+      svg += '<g data-line="'+row.i+'" fill="'+color(row.i)+'"><path d="'+path+'" stroke="'+color(row.i)+'" stroke-width="2.5" fill="none" stroke-linejoin="round"/>'+dots+'</g>';
+    }
+    plot.innerHTML = '<svg width="'+width+'" height="300" role="img" aria-label="DPS by target count">'+svg+'</svg>';
+    key.innerHTML = '<div class="chart-head"><span>Build / APL</span><span></span></div>'+series.map(row =>
+      '<label style="--line:'+color(row.i)+'"><input type="checkbox" data-row="'+row.i+'" '+
+      (hidden.has(row.i)?'':'checked')+'><span>'+esc(row.label)+'</span><strong></strong></label>').join('');
+    panel.querySelector('.chart-note').textContent = gain ?
+      'Each APL vs its own build baseline at the same target count. Positive values mean higher DPS.' :
+      relative ? 'Difference vs '+ref.label+' (first visible line) at each target count.' :
+      'Move over the chart to inspect a target count. Select lines to compare builds.';
+    const svgNode = plot.firstElementChild;
+    const lines = svgNode.querySelectorAll('[data-line]');
+    key.querySelectorAll('label').forEach(label => {
+      const input = label.querySelector('input');
+      label.onmouseenter = () => {
+        if (input.checked) lines.forEach(line => line.style.opacity = line.dataset.line === input.dataset.row ? 1 : .16);
+      };
+      label.onmouseleave = () => lines.forEach(line => line.style.opacity = 1);
+    });
+    const fields = key.querySelectorAll('strong');
+    function inspect(n) {
+      focus = n;
+      svgNode.querySelector('.cursor').setAttribute('transform','translate('+x(n)+' 0)');
+      svgNode.querySelectorAll('circle').forEach(dot => dot.setAttribute('r',+dot.dataset.count===n?5.5:3.5));
+      key.querySelector('.chart-head span:last-child').textContent = n+'T · '+(gain?'APL Gain %':relative?'Δ %':metric==='dps'?'Total DPS':'Priority DPS');
+      series.forEach((row,i) => {
+        const v = value(row,n);
+        fields[i].textContent = v == null ? '—' : relative ? (v>0?'+':'')+v.toFixed(2)+'%' : fmt(v);
+      });
+    }
+    inspect(focus);
+    svgNode.onpointermove = svgNode.onpointerdown = event => {
+      const pos = event.clientX-svgNode.getBoundingClientRect().left;
+      const nearest = counts.reduce((a,b) => Math.abs(pos-x(a))<=Math.abs(pos-x(b))?a:b);
+      if (nearest !== focus) inspect(nearest);
+    };
+  }
+  key.onchange = event => {
+    const i = +event.target.dataset.row;
+    if (event.target.checked) hidden.delete(i); else hidden.add(i);
+    draw();
+    key.querySelector('[data-row="'+i+'"]').focus({preventScroll:true});
+  };
+  panel.querySelectorAll('[data-metric]').forEach(button => button.onclick = () => {
+    metric = button.dataset.metric;
+    panel.querySelectorAll('[data-metric]').forEach(b => b.setAttribute('aria-pressed',b===button));
+    draw();
+  });
+  function toggleMode(next) {
+    mode = mode === next ? 'absolute' : next;
+    draw();
+  }
+  relativeButton.onclick = () => toggleMode('difference');
+  gainButton.onclick = () => toggleMode('gain');
+  showAll.onclick = () => {hidden.clear(); draw();};
+  panel.ontoggle = draw;
+  draw();
+  new ResizeObserver(draw).observe(plot);
+}
+
+const charts = r.targetChart === false ? [] : sweeps(r.scenarios);
 const characters = groupBy(r.scenarios, s => s.characterId ?? JSON.stringify([s.character || s.baseline, s.spec]));
 const characterName = s => s.character || s.baseline;
-$('results').innerHTML = characters.map((scenarios, i) => {
+$('results').innerHTML = charts.map(chart).join('') + characters.map((scenarios, i) => {
   const first = scenarios[0];
   const repeatedName = characters.some((other, j) => i !== j && characterName(first) === characterName(other[0]));
   const details = sharedDetails(scenarios);
@@ -168,6 +377,7 @@ $('results').innerHTML = characters.map((scenarios, i) => {
       j !== k && group[0].variant === other[0].variant && group[0].build === other[0].build))).join('') + '</div></section>';
 }).join('');
 
+document.querySelectorAll('[data-chart]').forEach(panel => mountChart(panel, charts[panel.dataset.chart]));
 document.querySelectorAll('.profiles').forEach(group => {
   let widest = 0;
   group.querySelectorAll('.profile table').forEach(table => {

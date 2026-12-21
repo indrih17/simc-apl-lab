@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/indrih17/simc-apl-lab">
   <id>lab.simc.reports</id>
   <name>SimC APL Lab</name>
-  <version>1.4.0</version>
+  <version>1.4.1</version>
   <vendor url="https://github.com/indrih17/simc-apl-lab">APL Lab</vendor>
   <idea-version since-build="262" until-build="262.*"/>
   <description><![CDATA[
@@ -17,15 +17,16 @@ Open a .simc file or choose <b>File &gt; New &gt; Project &gt; SimC APL Lab</b> 
   ]]></description>
   <change-notes><![CDATA[
 <ul>
-  <li>New projects include three Mythic+ routes and five raid target counts. Existing projects keep their files.</li>
-  <li>Compare profiles within a run, resume interrupted simulations and rerun saved inputs.</li>
-  <li>Save scenario selections, thread counts and iterations for each simulation. Preview CPU use and estimated duration before you start.</li>
-  <li>Inspect spells, gear, consumables and raid buffs in the editor. View and edit talent trees. Manage optional downloads and automatic cache updates under Settings &gt; Tools &gt; SimC APL Lab &gt; WoW Data.</li>
+  <li>Type a spell name after <code>override.spell_data=effect.</code> and choose an effect to insert its ID. Check field descriptions and original values, then Ctrl+Click an ID to see matching effects highlighted in the spell dump.</li>
+  <li>Get completion and inline help for racial abilities, potions and equipped trinkets.</li>
+  <li>Compare DPS across target counts in the report.</li>
+  <li>Spot APL Lab settings in the editor gutter and find reports more easily with new icons.</li>
 </ul>
   ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.jcef</depends>
   <extensions defaultExtensionNs="com.intellij">
+    <ide.dynamicPluginVetoer implementation="lab.simc.PluginLifetime$Guard"/>
     <applicationConfigurable parentId="tools" id="lab.simc.settings" displayName="SimC APL Lab" instance="lab.simc.WowSettings$Lab" dynamic="true"/>
     <newProjectWizard.generator implementation="lab.simc.LabWizard"/>
     <configurationType implementation="lab.simc.LabRun$Type"/>
@@ -35,6 +36,8 @@ Open a .simc file or choose <b>File &gt; New &gt; Project &gt; SimC APL Lab</b> 
     <lang.syntaxHighlighterFactory language="SimulationCraft" implementationClass="lab.simc.Simc$Factory"/>
     <annotator language="SimulationCraft" implementationClass="lab.simc.SimcDiagnostics"/>
     <platform.backend.documentation.targetProvider implementation="lab.simc.SimcDocumentation" order="first"/>
+    <platform.backend.documentation.linkHandler implementation="lab.simc.EffectEditor$Links"/>
+    <gotoDeclarationHandler implementation="lab.simc.EffectEditor$GoTo"/>
     <completion.contributor language="SimulationCraft" implementationClass="lab.simc.SimcItems" order="first"/>
     <codeInsight.lineMarkerProvider language="SimulationCraft" implementationClass="lab.simc.SimcItems$Markers"/>
     <lang.documentationProvider language="SimulationCraft" implementationClass="lab.simc.SimcItems$Docs"/>
@@ -46,9 +49,11 @@ Open a .simc file or choose <b>File &gt; New &gt; Project &gt; SimC APL Lab</b> 
     <lang.foldingBuilder language="SimulationCraft" implementationClass="lab.simc.Simc$Folds"/>
     <highlightUsagesHandlerFactory implementation="lab.simc.Simc$Occurrences"/>
     <colorSettingsPage implementation="lab.simc.Simc$Colors"/>
-    <toolWindow id="APL Lab" anchor="right" icon="AllIcons.Toolwindows.ToolWindowProfiler" canCloseContents="true" factoryClass="lab.simc.Reports$Panel"/>
+    <toolWindow id="APL Lab" anchor="right" icon="/icons/simcAplLab.svg" canCloseContents="true" factoryClass="lab.simc.Reports$Panel"/>
   </extensions>
   <projectListeners>
+    <listener class="lab.simc.SpellHighlights" topic="com.intellij.openapi.fileEditor.FileEditorManagerListener"/>
+    <listener class="lab.simc.EffectLookup" topic="com.intellij.codeInsight.lookup.LookupManagerListener"/>
     <listener class="lab.simc.Reports" topic="com.intellij.execution.ExecutionListener"/>
   </projectListeners>
   <actions>
@@ -70,9 +75,11 @@ Open a .simc file or choose <b>File &gt; New &gt; Project &gt; SimC APL Lab</b> 
     <action id="SimcLab.Engine" class="lab.simc.EngineSettings" text="SimulationCraft Engine...">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </action>
-    <action id="SimcLab.History" class="lab.simc.Reports$History" text="APL Lab Report History...">
+    <action id="SimcLab.History" class="lab.simc.Reports$History" text="APL Lab Report History..." icon="AllIcons.General.History">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </action>
-    <action id="SimcLab.Latest" class="lab.simc.Reports$Latest" text="Open Latest APL Lab Report"/>
+    <action id="SimcLab.Latest" class="lab.simc.Reports$Latest" text="Open Latest APL Lab Report" icon="/icons/simcReport.svg">
+      <add-to-group group-id="ToolsMenu" anchor="after" relative-to-action="SimcLab.History"/>
+    </action>
   </actions>
 </idea-plugin>

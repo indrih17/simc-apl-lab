@@ -586,6 +586,7 @@ partial class SuiteRun {
             extras[k]=Get(Obj(gear,k),"name")+" "+Get(Obj(gear,k),"ilevel");
         foreach(var k in new[]{"crit_rating","haste_rating","mastery_rating","versatility_rating"}.Where(stats.ContainsKey))extras[k]=stats[k];
         return new D{{"id",sc.Id},{"scenario",sc.ScenarioId},{"character",sc.Character},{"characterId",sc.CharacterId},
+            {"targets",sc.Targets},
             {"variant",sc.Variant},{"build",sc.Build},{"buildId",sc.BuildId},{"profileId",Path.GetFileNameWithoutExtension(sc.Profile)},
             {"spec",Get(main,"specialization")},{"baseline",baseline},{"actors",actors},
             {"extras",extras},{"game",game},
@@ -657,6 +658,7 @@ partial class SuiteRun {
                 Console.WriteLine("Engine: "+engineName+" | Game data: "+gameData);
                 int iterations=Number(options,"iterations",1,int.MaxValue,0);
                 string viewer=Read(options,"report_viewer","idea");
+                bool targetChart=!string.Equals(Read(options,"target_chart","true"),"false",StringComparison.OrdinalIgnoreCase);
                 Check(new[]{"idea","browser","none"}.Contains(viewer),"Choose idea, browser or none");
                 reportName=Read(options,"name");
                 string[] metrics={"dps","prioritydps","dtps","damage_taken"};
@@ -737,7 +739,7 @@ partial class SuiteRun {
                 Check(rows.Select(r=>r["game"]).Distinct().Count()==1,"Scenarios use different game data.");
                 Console.WriteLine(rows[0]["game"]);
                 foreach(var sc in scenarios)SetTabTitle(sc.Id,iterations);
-                D data=new D{{"id",run},{"engineHash",exeHash},{"engineName",engineName},{"name",reportName},{"metrics",metrics},
+                D data=new D{{"id",run},{"targetChart",targetChart},{"engineHash",exeHash},{"engineName",engineName},{"name",reportName},{"metrics",metrics},
                     {"iterations",iterations},{"threads",threads},{"jobs",jobs},{"cpuBudget",budget},{"reused",queue.Count(s=>File.Exists(Local(s.Id+".reused")))},{"scenarios",rows}};
                 WriteReport(data,iterations);
                 Console.WriteLine(Local("index.html"));

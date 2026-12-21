@@ -30,7 +30,7 @@ public final class WowSettings implements SearchableConfigurable {
             return enabled&&switch(group){
                 case GEAR->gear;
                 case CONSUMABLES->consumables;
-                case SPELLS,BUFFS->spells;
+                case SPELLS,BUFFS,RACIALS->spells;
             };
         }
         boolean showButton(Group group){return buttons&&allows(group);}
@@ -74,6 +74,7 @@ public final class WowSettings implements SearchableConfigurable {
             case GEAR->"Equipment";
             case CONSUMABLES->"Consumables";
             case BUFFS->"Raid buffs and debuffs";
+            case RACIALS->"Racial abilities";
         };
         long bytes=path.toFile().length();
         try(var zip=new java.util.zip.ZipFile(path.toFile())){
@@ -121,7 +122,7 @@ public final class WowSettings implements SearchableConfigurable {
         var rows=new ArrayList<Entry>();
         for(boolean ptr:new boolean[]{false,true}){
             int before=rows.size();
-            for(var group:new Group[]{Group.SPELLS,Group.GEAR,Group.CONSUMABLES,Group.BUFFS}){
+            for(var group:new Group[]{Group.SPELLS,Group.GEAR,Group.CONSUMABLES,Group.BUFFS,Group.RACIALS}){
                 var path=WowData.archive(WowData.key(group,ptr));
                 if(java.nio.file.Files.isRegularFile(path))rows.add(describe(path,group,ptr));
             }
@@ -184,7 +185,7 @@ public final class WowSettings implements SearchableConfigurable {
         master=check("Enable WoW Data integration",0,false);
         gear=check("Equipment icons and tooltips",1,true);
         consumables=check("Consumable icons and autocomplete",2,true);
-        spells=check("Ability, raid buff, talent and Omnium icons and tooltips",3,true);
+        spells=check("Ability, racial, raid buff, talent and Omnium icons and tooltips",3,true);
         buttons=check("Show download buttons in editor",4,true);
         automatic=check("Update cached data when SimC publishes a new Live or PTR build",5,true);
         automatic.setToolTipText("Check on startup and every 6 hours. Only downloaded data in enabled groups is updated.");

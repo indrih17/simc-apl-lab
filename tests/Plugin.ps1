@@ -12,7 +12,8 @@ foreach ($test in $tests.BaseName) {
         ReportStoreTest { }
         default { New-Item -ItemType Directory "$trial/$test" | Select-Object -ExpandProperty FullName }
     })
-    & "$Idea\jbr\bin\java.exe" -ea "-Djava.awt.headless=true" "-Didea.home.path=$Idea" -cp "$trial;$cp" "lab.simc.$test" @params
+    $opens=if($test -eq "EffectTest"){@("--add-opens=java.desktop/javax.swing=ALL-UNNAMED","--add-opens=java.desktop/javax.swing.plaf.basic=ALL-UNNAMED")}else{@()}
+    & "$Idea\jbr\bin\java.exe" -ea @opens "-Djava.awt.headless=true" "-Didea.home.path=$Idea" -cp "$trial;$cp" "lab.simc.$test" @params
     if ($LASTEXITCODE) { throw "$test failed" }
     Write-Output "Passed $test"
 }

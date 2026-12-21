@@ -14,7 +14,9 @@ import javax.swing.SwingUtilities;
 
 /** A tooltip estimate uses the open actor, never the user's APL or report destinations. */
 final class TalentValues {
-    record Stats(long ap,long sp,long hp) {}
+    record Stats(long ap,long sp,long hp,TalentModifiers modifiers) {
+        Stats(long ap,long sp,long hp){this(ap,sp,hp,null);}
+    }
     static void request(Project project,TreeView.Canvas canvas,String source,int at,boolean ptr,String edited,String key){
         if(!Reports.ours(project)||!TrustedProjects.isProjectTrusted(project))return;
         var delay=new javax.swing.Timer(220,event->{
@@ -90,15 +92,32 @@ final class TalentValues {
     }
 
     static String annotate(String escaped,Stats stats){
+        return annotate(escaped,stats,"");
+    }
+    static String annotate(String escaped,Stats stats,String spell){
         if(stats==null)return escaped;
+        var mods=stats.modifiers;
+        var beam=mods!=null&&spell.equals("204066")?mods.beam():null;
+        if(beam!=null){
+            stats=new Stats(beam.ap(),stats.sp,stats.hp,mods);
+            escaped=escaped.replace("* 8] over 8 sec","* "+beam.seconds()+"] over "+beam.seconds()+" sec")
+                .replace("(14 * $mas)%",String.format(Locale.US,"%.2f percentage points",(beam.mastery()-mods.mastery())*100));
+        }
         var match=FORMULA.matcher(escaped);
         StringBuilder out=new StringBuilder();
-        int last=0;
+        int last=0,index=0;
         Set<String> used=new LinkedHashSet<>();
+        Set<String> notes=new LinkedHashSet<>();
         while(match.find()){
             String formula=match.group();
             double n=amount(formula,stats);
+            int part=index;
+            if(formula.contains(" Power")||formula.contains("health"))index++;
             if(!(n>0&&n<1e12))continue;
+            if(mods!=null&&!spell.isEmpty()){
+                n*=mods.factor(spell,part,formula,escaped.substring(match.end()),notes);
+                if(!Double.isFinite(n))continue;
+            }
             String stat=formula.contains("Attack Power")?"AP "+stats.ap:formula.contains("Spell Power")?"SP "+stats.sp:"HP "+stats.hp;
             used.add(stat);
             out.append(escaped,last,match.start()).append("<b><font color='#ffd686'>≈")
@@ -107,8 +126,13 @@ final class TalentValues {
             last=match.end();
         }
         if(last==0)return escaped;
+        if(beam!=null)used.add(String.format(Locale.US,"Beam active · Mastery %.2f%%",100*beam.mastery()));
+        else if(mods!=null&&mods.guardian()&&mods.mastery()>0)
+            used.add(String.format(Locale.US,"Mastery %.2f%% in stats",100*mods.mastery()));
         return out.append(escaped.substring(last)).append("<br><br><font color='#acc2de'>SimC · ")
-            .append(String.join(" · ",used)).append("<br>Base estimate before combat modifiers</font>").toString();
+            .append(String.join(" · ",used)).append("<br>")
+            .append(notes.isEmpty()?"Base estimate":String.join(" · ",notes))
+            .append("</font>").toString();
     }
 
     private static final Set<String> SIMPLE=Set.of("level","race","spec","role","flask","food","augmentation","potion");
@@ -177,7 +201,7 @@ final class TalentValues {
         return m.find()?Long.parseLong(m.group(1)):0;
     }
     static String run(Path engine,Path dir,String input,String action)throws IOException,InterruptedException{
-        Files.writeString(dir.resolve("probe.simc"),input+"actions="+action+"\noutput=stats.txt\n"+(action.startsWith("wait")?"":"debug=1\n"));
+        Files.writeString(dir.resolve("probe.simc"),input+"actions="+action+"\noutput=stats.txt\ndebug=1\n");
         Path report=dir.resolve("stats.txt");
         Files.deleteIfExists(report);
         Path console=dir.resolve("version.txt");
@@ -201,7 +225,7 @@ final class TalentValues {
         try{
             boolean bear=input.contains("\nactions.precombat=bear_form\n");
             boolean cat=input.contains("\nactions.precombat=cat_form\n");
-            String text=run(engine,dir,input,bear?"mangle":cat?"shred":"wait,sec=1");
+            String text=run(engine,dir,input+"json2=snapshot.json\n",bear?"mangle":cat?"shred":"wait,sec=1");
             long hp=field(text,"^ +Core Stats: .*? health=(\\d+)");
             long ap=field(text,"^ +Attack Stats: +power=(\\d+)");
             long sp=field(text,"^ +Spell Stats: +power=(\\d+)");
@@ -214,10 +238,32 @@ final class TalentValues {
                     sp=spell.find()?Long.parseLong(spell.group(3)):0;
                 }
             }
-            return new Stats(ap,sp,hp);
+            String heal="";
+            if(bear&&text.contains("talent Frenzied Regeneration (")){
+                try{heal=run(engine,dir,input,"frenzied_regeneration");}
+                catch(IOException ignored){ /* Retain the HP estimate if the action is unavailable. */ }
+            }
+            String lunar="";
+            if(bear&&text.contains("talent Lunar Beam (")){
+                try{
+                    lunar=run(engine,dir,input+"max_time=3\noptimize_expressions=0\n",
+                        "lunar_beam\nactions+=/variable,name=tipmastery,value=mastery_value\n"+
+                        "actions+=/variable,name=tipmastery,op=print\nactions+=/wait,sec=1");
+                }catch(IOException ignored){ /* Use the passive pre-cast values. */ }
+            }
+            try(var json=Files.newBufferedReader(dir.resolve("snapshot.json"))){
+                var stats=com.google.gson.JsonParser.parseReader(json).getAsJsonObject()
+                    .getAsJsonObject("sim").getAsJsonArray("players").get(0).getAsJsonObject()
+                    .getAsJsonObject("collected_data").getAsJsonObject("buffed_stats").getAsJsonObject("stats");
+                return new Stats(ap,sp,hp,TalentModifiers.parse(bear,stats,text,heal,lunar));
+            }catch(IOException|RuntimeException ex){
+                Logger.getInstance(TalentValues.class).debug("SimC modifiers unavailable",ex);
+                return new Stats(ap,sp,hp);
+            }
         }finally{
             Files.deleteIfExists(dir.resolve("probe.simc"));
             Files.deleteIfExists(dir.resolve("stats.txt"));
+            Files.deleteIfExists(dir.resolve("snapshot.json"));
             Files.deleteIfExists(dir.resolve("version.txt"));
             Files.deleteIfExists(dir);
         }

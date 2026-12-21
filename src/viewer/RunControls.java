@@ -5,13 +5,13 @@ import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.ui.Messages;
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.swing.*;
 
 final class RunControls implements AutoCloseable {
+    static boolean busy(){return !active.isEmpty();}
     private static final ConcurrentHashMap<Project,RunControls> active=new ConcurrentHashMap<>();
     private static final Logger LOG=Logger.getInstance(RunControls.class);
     private static final String NOTIFY="lab.simc.notifyWindows";
@@ -79,14 +79,7 @@ final class RunControls implements AutoCloseable {
     static void showMessage(String name,boolean ok)throws AWTException{
         if(!SystemTray.isSupported())return;
         SystemTray tray=SystemTray.getSystemTray();
-        BufferedImage image=new BufferedImage(32,32,BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g=image.createGraphics();
-        g.setColor(ok?new Color(0x148465):new Color(0xb34730));
-        g.fillRoundRect(0,0,32,32,8,8);
-        g.setColor(Color.WHITE);
-        for(int i=0;i<3;i++)g.fillRect(6+7*i,18-6*i,5,8+6*i);
-        g.dispose();
-        TrayIcon icon=new TrayIcon(image,"SimC APL Lab");
+        TrayIcon icon=new TrayIcon(LabIcons.notification(),"SimC APL Lab");
         icon.setImageAutoSize(true);
         tray.add(icon);
         var cleanup=new javax.swing.Timer(15000,e->tray.remove(icon));

@@ -587,7 +587,7 @@ final class TreeView {
             String other=node.options().stream().filter(t->!t.name().equals(current.name())).map(Trait::name)
                 .distinct().collect(java.util.stream.Collectors.joining(", "));
             String name=com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(current.name());
-            String desc=TalentValues.annotate(com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(description),stats);
+            String desc=TalentValues.annotate(com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(description),stats,current.spell());
             String alt=other.isEmpty()||flyout!=null?"":"<br>Alternative: "+com.intellij.openapi.util.text.StringUtil.escapeXmlEntities(other);
             detail.setText("<html><div style='width:245px'><font color='#ffd686'><b>"+name+"</b></font><br>"+
                 "<font color='#acc2de'>"+(pinned!=null?"Pinned &middot; ":"")+state+alt+"</font>"+

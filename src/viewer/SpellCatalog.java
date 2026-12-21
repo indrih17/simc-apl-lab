@@ -2,7 +2,6 @@ package lab.simc;
 
 import com.intellij.openapi.editor.Document;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
-import com.intellij.openapi.util.Key;
 import com.intellij.openapi.vfs.VirtualFile;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +19,9 @@ final class SpellCatalog {
         return LOADED.computeIfAbsent(context.branch()+"-"+context.cls,key->{
             var archive=data(context.ptr);
             var names=new HashSet<>(WowData.text(archive,"loaded-"+context.cls).lines().toList());
+            // Older all-class downloads recorded one index for all class tables.
+            if(!context.cls.isEmpty()&&archive.containsKey(key+".tsv"))
+                names.addAll(WowData.text(archive,"loaded-").lines().toList());
             // The index records requests. Check every matching ID, including in older archives.
             if(!names.isEmpty())for(String cls:context.cls.isEmpty()?WowData.CLASSES:List.of(context.cls)){
                 for(String row:lines(context.branch()+"-"+cls+".tsv")){
@@ -31,34 +33,41 @@ final class SpellCatalog {
             return names;
         });
     }
-    static void reset(){CACHE.clear();LOADED.clear();}
+    private static volatile Object generation=new Object();
+    static void reset(){CACHE.clear();LOADED.clear();EffectCatalog.CACHE.clear();generation=new Object();}
     record Context(String cls, String spec, boolean ptr) {
         String branch() { return ptr ? "ptr" : "live"; }
         String label() { return (ptr ? "PTR " : "Live ") + WowData.text(data(ptr),"build"); }
     }
 
     private static final Pattern SETTING = Pattern.compile(
-        "(?im)^[ \\t]*(ptr|spec|copy|death_knight|demon_hunter|"+String.join("|", WowData.CLASSES)+")[ \\t]*=[ \\t]*([^#\\r\\n]+)");
+        "(?im)^[ \\t]*((?:#\\h*)?class|ptr|spec|copy|death_knight|demon_hunter|"+String.join("|", WowData.CLASSES)+")[ \\t]*=[ \\t]*([^#\\r\\n]+)");
     private record Setting(int position, String key, String value) {}
     private record Parsed(long stamp, List<Setting> settings) {}
-    private static final Key<Parsed> PARSED = Key.create("simc.hover.profile");
+    private static final Map<Document,Parsed> PARSED=Collections.synchronizedMap(new WeakHashMap<>());
 
     private static List<Setting> parse(CharSequence source) {
         List<Setting> settings = new ArrayList<>();
         Matcher m = SETTING.matcher(source);
         while (m.find()) {
             String value = m.group(2).trim().replace("\"","").toLowerCase(Locale.ROOT);
-            settings.add(new Setting(m.start(), m.group(1).toLowerCase(Locale.ROOT).replace("_",""), value));
+            String key=m.group(1).toLowerCase(Locale.ROOT).replace("_","");
+            if(key.endsWith("class")){
+                value=value.replace("_","");
+                if(!WowData.CLASSES.contains(value))continue;
+                key="class";
+            }
+            settings.add(new Setting(m.start(),key,value));
         }
         return settings;
     }
 
     private static List<Setting> settings(Document d) {
         if (d == null) return List.of();
-        Parsed parsed = d.getUserData(PARSED);
+        Parsed parsed = PARSED.get(d);
         if (parsed == null || parsed.stamp != d.getModificationStamp()) {
             parsed = new Parsed(d.getModificationStamp(), parse(d.getImmutableCharSequence()));
-            d.putUserData(PARSED, parsed);
+            PARSED.put(d,parsed);
         }
         return parsed.settings;
     }
@@ -73,11 +82,13 @@ final class SpellCatalog {
         return resolve(parse(text), offset, inheritedPtr);
     }
     private static Context resolve(List<Setting> settings, int offset, boolean inheritedPtr) {
-        String cls = "", spec = "";
+        String cls = "", spec = "", hint = "";
         boolean ptr = inheritedPtr, actorPtr = ptr;
         for (Setting s : settings) {
             if (s.key.equals("ptr")) {
                 if (s.position <= offset) ptr = s.value.equals("1") || s.value.equals("true");
+            } else if (s.key.equals("class")) {
+                if(s.position<=offset)hint=s.value;
             } else if (s.key.equals("spec")) {
                 if (s.position <= offset || spec.isEmpty()) {
                     spec = s.value.replace(' ', '_');
@@ -88,57 +99,90 @@ final class SpellCatalog {
             } else if (s.position > offset) break;
             else if (!s.key.equals("copy")) {
                 cls = s.key;
+                hint = "";
                 spec = "";
                 actorPtr = ptr;
             }
         }
-        return new Context(cls,spec,cls.isEmpty() ? ptr : actorPtr);
+        if(cls.isEmpty()&&spec.isEmpty()){
+            // Overrides can precede the actor. Only inherit an unambiguous specialization.
+            spec=common(settings.stream().filter(s->s.key.equals("spec")).map(Setting::value).toList());
+        }
+        if(!hint.isEmpty())return new Context(hint,cls.isEmpty()||hint.equals(cls)?spec:"",cls.isEmpty()?ptr:actorPtr);
+        // Global overrides are often placed before the character declaration.
+        if(!cls.isEmpty())return new Context(cls,spec,actorPtr);
+        String only=common(settings.stream().map(Setting::key).filter(WowData.CLASSES::contains).toList());
+        return new Context(only,spec,ptr);
     }
 
-    private static void profiles(VirtualFile folder, boolean ptr, Set<Context> contexts) {
+    private static void profiles(VirtualFile folder, boolean ptr, Set<Context> contexts,List<Trinkets.Actor> equipped) {
         if (folder == null) return;
         for (VirtualFile child : folder.getChildren()) {
             if (child.isDirectory()) {
-                if (!child.is(com.intellij.openapi.vfs.VFileProperty.SYMLINK)) profiles(child,ptr,contexts);
+                if (!child.is(com.intellij.openapi.vfs.VFileProperty.SYMLINK)) profiles(child,ptr,contexts,equipped);
             } else if ("simc".equalsIgnoreCase(child.getExtension())) {
-                Context profile = resolve(settings(document(child)),Integer.MAX_VALUE,ptr);
+                var profileDoc=document(child);
+                if(profileDoc==null)continue;
+                Context profile = resolve(settings(profileDoc),Integer.MAX_VALUE,ptr);
+                equipped.addAll(Trinkets.parse(profileDoc.getImmutableCharSequence(),ptr));
                 if (!profile.cls.isEmpty()) contexts.add(profile);
             }
         }
     }
 
-    record Shared(long stamp, Context context){}
-    static final Key<Shared> SHARED=Key.create("simc.wow.shared");
-    static Context forEditor(com.intellij.psi.PsiFile file,Document doc,int offset){
-        // A standalone actions file inherits one context from Suite/characters.
-        if(!settings(doc).isEmpty())return context(file.getVirtualFile(),doc,offset);
+    record Shared(long stamp,long documentStamp,Object generation,boolean ptr,Set<Context> profiles,
+                  Map<PlanKey,AplClasses> plans,Trinkets.Profiles trinkets){}
+    record PlanKey(Context base,boolean explicit){}
+    private static final Map<Document,Shared> SHARED=Collections.synchronizedMap(new WeakHashMap<>());
+    static Shared shared(com.intellij.psi.PsiFile file,Document doc){
         long stamp=com.intellij.psi.util.PsiModificationTracker.getInstance(file.getProject()).getModificationCount();
-        var shared=doc.getUserData(SHARED);
-        if(shared==null||shared.stamp!=stamp){
-            shared=new Shared(stamp,context(file.getVirtualFile(),doc,offset));
-            doc.putUserData(SHARED,shared);
-        }
-        return shared.context;
-    }
-
-    static Context context(VirtualFile file, Document doc, int offset) {
-        VirtualFile suite = file == null ? null : file.getParent();
+        var shared=SHARED.get(doc);
+        if(shared!=null&&shared.stamp==stamp&&shared.documentStamp==doc.getModificationStamp()
+                &&shared.generation==generation)return shared;
+        var virtual=file.getVirtualFile();
+        VirtualFile suite = virtual == null ? null : virtual.getParent();
         while (suite != null && !suite.getName().equalsIgnoreCase("Suite")) suite = suite.getParent();
         boolean ptr = suite != null && resolve(settings(document(suite.findChild("details.simc"))),
             Integer.MAX_VALUE,false).ptr;
-        Context own = resolve(settings(doc),offset,ptr);
-        if (!own.cls.isEmpty() || suite == null || !suite.equals(file.getParent())) return own;
         Set<Context> profiles = new HashSet<>();
-        profiles(suite.findChild("characters"),ptr,profiles);
-        if (profiles.isEmpty()) return own;
+        var equipped=new ArrayList<Trinkets.Actor>();
+        if(suite!=null&&suite.equals(virtual.getParent()))profiles(suite.findChild("characters"),ptr,profiles,equipped);
+        shared=new Shared(stamp,doc.getModificationStamp(),generation,ptr,Set.copyOf(profiles),new ConcurrentHashMap<>(),
+            new Trinkets.Profiles(Trinkets.parse(doc.getImmutableCharSequence(),ptr),equipped));
+        SHARED.put(doc,shared);
+        return shared;
+    }
+
+    static Context forEditor(com.intellij.psi.PsiFile file,Document doc,int offset){
+        return selection(file,doc,offset).context();
+    }
+    record Selection(Context context,List<Context> choices){
+        Selection(Context context){this(context,List.of());}
+    }
+    static Selection selection(com.intellij.psi.PsiFile file,Document doc,int offset){
+        var shared=shared(file,doc);
+        Context own=resolve(settings(doc),offset,shared.ptr);
+        if(!own.cls.isEmpty())return new Selection(own);
+        var profiles=shared.profiles;
+        if (profiles.isEmpty()) return new Selection(inferClass(own));
         boolean explicit = settings(doc).stream().anyMatch(s -> s.position <= offset && s.key.equals("ptr"));
         String cls = common(profiles.stream().map(Context::cls).toList());
         String spec = own.spec.isEmpty() ? common(profiles.stream().map(Context::spec).toList()) : own.spec;
         boolean allPtr = profiles.stream().allMatch(Context::ptr);
         boolean allLive = profiles.stream().noneMatch(Context::ptr);
-        return new Context(cls,spec,explicit || !(allPtr || allLive) ? own.ptr : allPtr);
+        Context base=inferClass(new Context(cls,spec,explicit || !(allPtr || allLive) ? own.ptr : allPtr));
+        if(!base.cls.isEmpty()||!WowSettings.allows(WowData.Group.SPELLS))return new Selection(base);
+        var plan=shared.plans.computeIfAbsent(new PlanKey(base,explicit),ignored->
+            AplClasses.build(doc.getText(),profiles,base,explicit));
+        return new Selection(plan.at(doc.getLineNumber(offset),base),plan.choices());
     }
-    private static String common(List<String> values) {
+    static Context inferClass(Context context){
+        if(!context.cls.isEmpty()||context.spec.isEmpty())return context;
+        String cls=common(lines(context.branch()+".specs").stream()
+            .filter(pair->pair.endsWith(" "+context.spec)).map(pair->pair.split(" ")[0]).toList());
+        return cls.isEmpty()?context:new Context(cls,context.spec,context.ptr);
+    }
+    static String common(List<String> values) {
         return values.stream().distinct().count()==1 ? values.get(0) : "";
     }
 
@@ -170,7 +214,7 @@ final class SpellCatalog {
         }
     }
     private static final Map<String,Map<String,List<Spell>>> CACHE = new ConcurrentHashMap<>();
-    private static Map<String,List<Spell>> load(String cls, String branch) {
+    static Map<String,List<Spell>> load(String cls, String branch) {
         return CACHE.computeIfAbsent(branch+"-"+cls, file -> {
             Map<String,List<Spell>> spells = new HashMap<>();
             for (String row : lines(file+".tsv")) {

@@ -7,7 +7,9 @@ import com.intellij.ide.util.PropertiesComponent;
 import com.intellij.openapi.application.ApplicationManager;
 import com.intellij.openapi.diagnostic.Logger;
 import com.intellij.openapi.project.Project;
-import com.intellij.openapi.util.Key;
+import java.util.Collections;
+import java.util.WeakHashMap;
+import java.util.Map;
 import java.io.IOException;
 import java.lang.ProcessBuilder.Redirect;
 import java.nio.file.DirectoryStream;
@@ -15,7 +17,6 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -27,17 +28,17 @@ import java.util.regex.Pattern;
 
 final class EngineWords {
     private static final String DATA = "lab.simc.completion.v2";
-    private static final Key CACHE = Key.create("lab.simc.completion.v2");
+    private static final Map<Project,AplWords> CACHE=Collections.synchronizedMap(new WeakHashMap<>());
     private static final Pattern CLASS = Pattern.compile("(?m)^\\s*(death_?knight|demon_?hunter|druid|evoker|hunter|mage|monk|paladin|priest|rogue|shaman|warlock|warrior)=");
     private static final Pattern SPEC = Pattern.compile("(?m)^\\s*spec=(\\w+)");
     private static final Pattern FIELD = Pattern.compile("(?m)^(Name|Spec) +: (.+)$");
 
     static void include(Project project, AplWords words) {
-        AplWords cached = (AplWords)project.getUserData(CACHE);
+        AplWords cached = CACHE.get(project);
         if (cached == null) {
             cached = new AplWords();
             cached.add(PropertiesComponent.getInstance(project).getValue("lab.simc.completion.v2", ""), false);
-            project.putUserData(CACHE, cached);
+            CACHE.put(project,cached);
         }
 
         words.merge(cached);
@@ -73,41 +74,20 @@ final class EngineWords {
         }
     }
 
-    static SortedSet profiles(Path root) throws IOException {
-        TreeSet result = new TreeSet();
-        DirectoryStream<Path> files = Files.newDirectoryStream(root.resolve("Suite/characters"), "*.simc");
-
-        try {
-            for(Path file : files) {
-                if (Files.isRegularFile(file, new LinkOption[0]) && Files.size(file) <= 524288L) {
-                    String text = Files.readString(file);
-                    String profile = profile(text);
-                    if (profile != null) {
-                        result.add(profile);
-                    }
-                }
+    static SortedSet<String> profiles(Path root) throws IOException {
+        var result = new TreeSet<String>();
+        try (var files=Files.newDirectoryStream(root.resolve("Suite/characters"), "*.simc")) {
+            for (Path file : files) {
+                if (!Files.isRegularFile(file) || Files.size(file)>524288L) continue;
+                String profile=profile(Files.readString(file));
+                if (profile!=null) result.add(profile);
             }
-        } catch (Throwable var8) {
-            if (files != null) {
-                try {
-                    files.close();
-                } catch (Throwable var7) {
-                    var8.addSuppressed(var7);
-                }
-            }
-
-            throw var8;
         }
-
-        if (files != null) {
-            files.close();
-        }
-
         return result;
     }
 
     private static void run(Path directory, Path engine, String... args) throws IOException, InterruptedException {
-        ArrayList command = new ArrayList(List.of(engine.toAbsolutePath().toString()));
+        var command = new ArrayList<>(List.of(engine.toAbsolutePath().toString()));
         Collections.addAll(command, args);
         Process process = (new ProcessBuilder(command)).directory(directory.toFile()).redirectOutput(directory.resolve("query").toFile()).redirectError(Redirect.DISCARD).start();
 
@@ -153,7 +133,7 @@ final class EngineWords {
                 }
 
                 try {
-                    ArrayList args = new ArrayList(List.of(player + "=Completion", "spec=" + parts[1], "save_actions=apl.simc", "iterations=1", "threads=1", "max_time=1"));
+                    var args = new ArrayList<>(List.of(player + "=Completion", "spec=" + parts[1], "save_actions=apl.simc", "iterations=1", "threads=1", "max_time=1"));
                     if (Set.of("deathknight", "demonhunter", "rogue", "warrior", "monk", "shaman", "paladin", "hunter").contains(player)) {
                         if (player.equals("hunter") && !parts[1].equals("survival")) {
                             args.add("main_hand=probe,weapon=bow_2.8speed_10dps");
@@ -167,7 +147,7 @@ final class EngineWords {
                         args.add("class_talents=sunfire:1");
                     }
 
-                    run(directory, engine, (String[])args.toArray((var0x) -> new String[var0x]));
+                    run(directory, engine, args.toArray((var0x) -> new String[var0x]));
                     result.append(Files.readString(apl)).append('\n');
                 } catch (IOException var23) {
                     logFailure(var23);
@@ -189,10 +169,11 @@ final class EngineWords {
     static void afterRun(ProcessHandler handler, final Project project, final Path root, final Path engine) {
         handler.addProcessListener(new ProcessAdapter() {
             public void processTerminated(ProcessEvent event) {
+                handler.removeProcessListener(this);
                 if (event.getExitCode() == 0 && !project.isDisposed()) {
                     ApplicationManager.getApplication().executeOnPooledThread(() -> {
                         try {
-                            SortedSet profiles = EngineWords.profiles(root);
+                            var profiles = EngineWords.profiles(root);
                             String enginePath = String.valueOf(engine);
                             String key = enginePath + "@" + String.valueOf(Files.getLastModifiedTime(engine)) + String.valueOf(profiles);
                             if (project.isDisposed() || key.equals(PropertiesComponent.getInstance(project).getValue("lab.simc.completion.v2.key"))) {
@@ -207,7 +188,7 @@ final class EngineWords {
                             PropertiesComponent properties = PropertiesComponent.getInstance(project);
                             properties.setValue("lab.simc.completion.v2", text);
                             properties.setValue("lab.simc.completion.v2.key", key);
-                            project.putUserData(EngineWords.CACHE, (Object)null);
+                            CACHE.remove(project);
                         } catch (InterruptedException interrupted) {
                             Thread.currentThread().interrupt();
                         } catch (IOException failure) {

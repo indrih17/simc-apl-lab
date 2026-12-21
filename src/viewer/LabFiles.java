@@ -84,7 +84,7 @@ final class LabFiles {
                 if (Files.isSymbolicLink(dir) || (Files.exists(dir) && !dir.toRealPath().startsWith(root.toRealPath())))
                     throw new IOException("Linked project directory: " + dir);
             files.put(target, name.equals("Suite/apl.simc") && !apl.isBlank()
-                ? Files.readAllBytes(Path.of(apl)) : resource("template/" + name));
+                ? Files.readAllBytes(Path.of(apl)) : resource("template/" + (name.equals(".gitignore") ? "guardian-ignore.txt" : name)));
         }
         List<Path> created = new ArrayList<>();
         try {

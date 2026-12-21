@@ -205,6 +205,7 @@ public final class WowUpdates implements Disposable {
         });
         if(rows.size()!=entries.size())throw new IOException("Incomplete item catalog");
         previous.forEach((key,value)->{if(!key.endsWith(".jpg"))fetch.result.put(key,value);});
+        Trinkets.load(fetch,Trinkets.values(previous).keySet(),true);
         put(fetch.result,"catalog.tsv",String.join("\n",rows.values()));
     }
 }

@@ -36,6 +36,7 @@ final class RunProgress extends ProcessAdapter {
     }
     @Override public synchronized void processTerminated(ProcessEvent event){
         if(!pending.isEmpty())line(pending.toString());
+        event.getProcessHandler().removeProcessListener(this);
         done.countDown();
     }
     private synchronized void update(ProgressIndicator indicator){

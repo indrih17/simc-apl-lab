@@ -17,8 +17,6 @@ import java.io.*;
 import java.nio.file.*;
 
 public final class SimcDiagnostics implements Annotator,DumbAware {
-    private static final Key<List<Failure>> ERRORS=Key.create("simc.failures");
-    private static final Key<Object> RUN=Key.create("simc.run.token");
     record Failure(String file,String source,String token,String cause){}
     static final Pattern REASON=Pattern.compile("(?i)(?:Invalid expression|Unable to create action|Unknown action|Invalid 'if' expression:) +'([^']+)'");
     static List<Failure> read(Path report)throws IOException{
@@ -57,13 +55,15 @@ public final class SimcDiagnostics implements Annotator,DumbAware {
         try{expected=Files.readAllBytes(config);}catch(IOException e){return;}
         Pattern folder=Pattern.compile("(?i)reports[\\\\/](?:[^\\\\/\\r\\n]+[\\\\/])?(\\d{8}-\\d{6}-\\d{3}-sim)\\b");
         Object token=new Object();
-        project.putUserData(RUN,token);
+        var state=PluginLifetime.get(project);
+        state.run=token;
         handler.addProcessListener(new ProcessAdapter(){
             private final StringBuffer output=new StringBuffer();
             @Override public void onTextAvailable(ProcessEvent event,Key outputType){
                 if(output.length()<32768)output.append(event.getText());
             }
             @Override public void processTerminated(ProcessEvent event){
+                handler.removeProcessListener(this);
                 boolean failed=event.getExitCode()!=0;
                 ApplicationManager.getApplication().executeOnPooledThread(()->{
                     List<Failure> errors=List.of();
@@ -76,8 +76,8 @@ public final class SimcDiagnostics implements Annotator,DumbAware {
                     }
                     var result=errors;
                     ApplicationManager.getApplication().invokeLater(()->{
-                        if(!project.isDisposed()&&project.getUserData(RUN)==token){
-                            project.putUserData(ERRORS,result);
+                        if(!project.isDisposed()&&state.run==token){
+                            state.errors=result;
                             DaemonCodeAnalyzer.getInstance(project).restart();
                         }
                     });
@@ -122,7 +122,7 @@ public final class SimcDiagnostics implements Annotator,DumbAware {
             if(issue.fix()!=null)builder.withFix(new Fix(range,range.substring(text),issue.fix(),file.getModificationStamp()));
             builder.create();
         }
-        var errors=project.getUserData(ERRORS);
+        var errors=PluginLifetime.get(project).errors;
         if(errors==null||vf==null||!vf.getPath().equals(project.getBasePath()+"/Suite/"+vf.getName()))return;
         for(var error:errors)if(error.file.equals(file.getName())&&error.source.equals(text)){
             int at=text.indexOf(error.token);

@@ -26,6 +26,8 @@ public final class Reports implements ExecutionListener {
         @Override public void createToolWindowContent(Project project, ToolWindow window){
             window.setToHideOnEmptyContent(false);
             Content history=ContentFactory.getInstance().createContent(new ReportHistory(project),"History",false);
+            history.setIcon(com.intellij.icons.AllIcons.General.History);
+            history.putUserData(ToolWindow.SHOW_CONTENT_ICON,true);
             history.setCloseable(false);
             window.getContentManager().addContent(history);
         }
@@ -54,6 +56,7 @@ public final class Reports implements ExecutionListener {
                 if(output.length()>16384) output.delete(0,output.length()-8192);
             }
             @Override public synchronized void processTerminated(ProcessEvent event){
+                handler.removeProcessListener(this);
                 if(!ours(project)) return;
                 ApplicationManager.getApplication().invokeLater(()->afterRun(project));
                 if(event.getExitCode()!=0) return;
@@ -65,6 +68,18 @@ public final class Reports implements ExecutionListener {
                 if(id!=null) open(project,id,"index");
                 else LOG.warn("SimC did not print a report path.");
             }
+        });
+    }
+
+    private static void browse(Project project,Path file,String saved,String html){
+        Path view=file;
+        if(!saved.equals(html)){
+            try{view=HistoryView.browserCopy(file,html);}
+            catch(java.io.IOException e){LOG.warn("Cannot prepare browser preview",e);}
+        }
+        var uri=view.toUri();
+        ApplicationManager.getApplication().invokeLater(()->{
+            if(ours(project))com.intellij.ide.BrowserUtil.browse(uri);
         });
     }
 
@@ -108,6 +123,9 @@ public final class Reports implements ExecutionListener {
         @Override public void actionPerformed(AnActionEvent e){if(ours(e.getProject())) open(e.getProject(),null,"index");}
     }
     static void open(Project project,String id,String page){
+        open(project,id,page,false);
+    }
+    static void open(Project project,String id,String page,boolean external){
         if(!ours(project)||!com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project))return;
         ApplicationManager.getApplication().executeOnPooledThread(()->{
             try {
@@ -117,7 +135,12 @@ public final class Reports implements ExecutionListener {
                 Path file=dir.resolve(page+".html").toRealPath();
                 if(!file.startsWith(root)) return;
                 String alias=ReportStore.properties(dir.resolve("report-info.xml")).getProperty("name","");
-                String html=Files.readString(file);
+                String saved=Files.readString(file);
+                String html=page.equals("index") ? HistoryView.render(saved) : saved;
+                if(external){
+                    browse(project,file,saved,html);
+                    return;
+                }
                 Matcher m=TITLE.matcher(html);
                 String label=page.equals("index")?"APL Lab":page;
                 String name=label+" · "+run.substring(9,11)+":"+run.substring(11,13)+":"+run.substring(13,15)+" · "+run.substring(20);
@@ -127,7 +150,7 @@ public final class Reports implements ExecutionListener {
                     if(!ours(project)) return;
                     ToolWindow panel=ToolWindowManager.getInstance(project).getToolWindow(PANEL);
                     if(panel==null || !JBCefApp.isSupported()){
-                        com.intellij.ide.BrowserUtil.browse(file.toUri());
+                        ApplicationManager.getApplication().executeOnPooledThread(()->browse(project,file,saved,html));
                         return;
                     }
                     ContentManager manager=panel.getContentManager();
@@ -156,6 +179,8 @@ public final class Reports implements ExecutionListener {
                     String shortName=label+" "+run.substring(9,11)+":"+run.substring(11,13)+":"+run.substring(13,15);
                     if(page.equals("index")&&!alias.isBlank())shortName=alias;
                     Content content=ContentFactory.getInstance().createContent(browser.getComponent(),shortName,false);
+                    content.setIcon(LabIcons.REPORT);
+                    content.putUserData(ToolWindow.SHOW_CONTENT_ICON,true);
                     content.setDescription(title);
                     content.putUserData(REPORT,key);
                     content.setDisposer(browser);

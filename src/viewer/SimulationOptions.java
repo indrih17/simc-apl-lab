@@ -8,9 +8,9 @@ import org.jdom.Element;
 
 record SimulationOptions(int iterations, int threads, String viewer,
                          String details, String apl, String variants, List<Trial> trials,
-                         String engineId, String gameData, int cpuPercent) {
+                         String engineId, String gameData, int cpuPercent, boolean targetChart) {
     SimulationOptions(int iterations,int threads,String viewer,String details,String apl,String variants,List<Trial> trials,String engineId,String gameData){
-        this(iterations,threads,viewer,details,apl,variants,trials,engineId,gameData,100);
+        this(iterations,threads,viewer,details,apl,variants,trials,engineId,gameData,100,true);
     }
     SimulationOptions(int iterations,int threads,String viewer,String details,String apl,String variants,List<Trial> trials) {
         this(iterations,threads,viewer,details,apl,variants,trials,"","inherit");
@@ -40,7 +40,8 @@ record SimulationOptions(int iterations, int threads, String viewer,
         return new SimulationOptions(iterations, threads, element.getAttributeValue("viewer", defaults.viewer),
             element.getAttributeValue("details", DETAILS),
             element.getAttributeValue("apl", APL), element.getAttributeValue("variants", VARIANTS), trials,
-            element.getAttributeValue("engineId",""),element.getAttributeValue("gameData","inherit"),integer(element.getAttributeValue("cpuPercent"),100,1,100));
+            element.getAttributeValue("engineId",""),element.getAttributeValue("gameData","inherit"),integer(element.getAttributeValue("cpuPercent"),100,1,100),
+            !"false".equalsIgnoreCase(element.getAttributeValue("targetChart")));
     }
 
     private static int integer(String value, int fallback, int min, int max) {
@@ -56,6 +57,7 @@ record SimulationOptions(int iterations, int threads, String viewer,
         var element = new Element("simulation").setAttribute("iterations", Integer.toString(iterations))
             .setAttribute("threads", threadText()).setAttribute("viewer", viewer)
             .setAttribute("details", details).setAttribute("apl", apl).setAttribute("variants", variants);
+        if(!targetChart)element.setAttribute("targetChart","false");
         if(cpuPercent!=100)element.setAttribute("cpuPercent",Integer.toString(cpuPercent));
         if (!engineId.isEmpty()) element.setAttribute("engineId",engineId);
         if (!gameData.equals("inherit")) element.setAttribute("gameData",gameData);
@@ -76,6 +78,7 @@ record SimulationOptions(int iterations, int threads, String viewer,
         properties.setProperty("iterations", Integer.toString(iterations));
         properties.setProperty("threads", threadText());
         properties.setProperty("report_viewer", viewer);
+        properties.setProperty("target_chart", Boolean.toString(targetChart));
         properties.setProperty("details", details);
         properties.setProperty("apl", apl);
         properties.setProperty("comparison_file", variants);
