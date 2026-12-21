@@ -17,8 +17,8 @@ public class LabFilesTest {
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("5:120");
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("$(lab_targets)=1,2,3,4,5");
         for(String route:java.util.List.of("murder_row","murder_row_24","kings_rest")){
-            var path=Path.of("examples/Guardian/Suite/scenarios/"+route+".simc");
-            assert Files.mismatch(path,project.resolve(path))==-1;
+            var path=Path.of("Suite/scenarios/"+route+".simc");
+            assert Files.mismatch(Path.of("examples/Guardian").resolve(path),project.resolve(path))==-1;
             assert Files.readString(project.resolve(path)).contains("raid_events+=/adds");
         }
         assert !Files.exists(project.resolve("SimCTools/simc.exe"));
