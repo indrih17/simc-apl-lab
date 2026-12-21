@@ -1,0 +1,8 @@
+# Same character, fight and abilities. Give Thrash priority over Mangle.
+copy=Thrash_first
+actions.precombat=bear_form
+actions=auto_attack
+actions+=/thrash
+actions+=/mangle
+actions+=/moonfire,if=!dot.moonfire.ticking
+actions+=/swipe

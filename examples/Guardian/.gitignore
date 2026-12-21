@@ -1,0 +1,16 @@
+/.idea/
+*.iml
+/reports/
+/SimCTools/*.exe
+/SimCTools/*.jar
+/build/
+*.local.ini
+*.local.simc
+*.local.txt
+/SimCTools/experiments.local.xml
+/SimCTools/experiments-v1.5.local.xml
+*.zip
+
+/.gradle/
+/.intellijPlatform/
+/out/

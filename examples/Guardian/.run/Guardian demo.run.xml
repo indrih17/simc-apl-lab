@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Guardian Example" type="SimcAplLab" factoryName="SimC APL Lab">
+    <simulation iterations="5000" threads="auto" viewer="idea">
+      <trial>raid.1T=raid_char</trial>
+      <trial>raid.5T=raid_char</trial>
+      <trial>murder_row=raid_char</trial>
+    </simulation>
+    <method v="2" />
+  </configuration>
+</component>

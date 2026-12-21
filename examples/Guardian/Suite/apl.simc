@@ -1,0 +1,8 @@
+# Guardian Druid | Mangle first
+# Compare with Suite/comparisons.simc. Only two priorities change.
+actions.precombat=bear_form
+actions=auto_attack
+actions+=/mangle
+actions+=/thrash
+actions+=/moonfire,if=!dot.moonfire.ticking
+actions+=/swipe

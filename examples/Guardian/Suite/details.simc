@@ -1,0 +1,8 @@
+scale_only=strength,intellect,agility,crit,mastery,vers,haste,weapon_dps,weapon_offhand_dps
+report_details=1
+single_actor_batch=0
+optimize_expressions=1
+buff_uptime_timeline=0
+buff_stack_uptime_timeline=0
+collect_action_sequence=0
+chart_show_relative_difference=1
