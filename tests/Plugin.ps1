@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$Idea,[Parameter(Mandatory)][string]$Jar)
 $ErrorActionPreference='Stop'
-Set-Location "$PSScriptRoot/../examples/Guardian"
+Set-Location (Split-Path $PSScriptRoot)
 $trial=Join-Path $env:TEMP ("Lab plugin "+[guid]::NewGuid())
 $cp="$Jar;$Idea\lib\*;$Idea\plugins\jcef-plugin\lib\modules\*"
 $tests=Get-ChildItem "$PSScriptRoot/*Test.java"
@@ -8,7 +8,7 @@ $tests=Get-ChildItem "$PSScriptRoot/*Test.java"
 if ($LASTEXITCODE) { throw 'Test compilation failed' }
 foreach ($test in $tests.BaseName) {
     $params=@(switch ($test) {
-        SimcTest { 'Suite' }
+        SimcTest { 'examples/Guardian/Suite' }
         ReportStoreTest { }
         default { New-Item -ItemType Directory "$trial/$test" | Select-Object -ExpandProperty FullName }
     })

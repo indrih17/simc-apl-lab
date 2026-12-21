@@ -17,7 +17,7 @@ public class LabFilesTest {
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("5:120");
         assert Files.readString(project.resolve("Suite/scenarios/raid.simc")).contains("$(lab_targets)=1,2,3,4,5");
         for(String route:java.util.List.of("murder_row","murder_row_24","kings_rest")){
-            var path=Path.of("Suite/scenarios/"+route+".simc");
+            var path=Path.of("examples/Guardian/Suite/scenarios/"+route+".simc");
             assert Files.mismatch(path,project.resolve(path))==-1;
             assert Files.readString(project.resolve(path)).contains("raid_events+=/adds");
         }
@@ -50,7 +50,7 @@ public class LabFilesTest {
         LabFiles.create(dir.resolve("Imported"), apl.toString());
         assert Files.mismatch(apl, dir.resolve("Imported/Suite/apl.simc")) == -1;
         Path runner = LabFiles.runner(dir);
-        assert Files.mismatch(runner, Path.of("../../SimCTools/SuiteRun.exe")) == -1;
+        assert Files.mismatch(runner, Path.of("SimCTools/SuiteRun.exe")) == -1;
         assert LabFiles.runner(dir).equals(runner);
         Files.writeString(runner, "invalid");
         rejects(() -> LabFiles.runner(dir));
