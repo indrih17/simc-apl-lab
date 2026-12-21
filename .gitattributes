@@ -1,5 +1,5 @@
 * text=auto
 *.cmd text eol=crlf
 *.simc text eol=lf
-Suite/scenarios/M+.simc -text
+standalone/Suite/scenarios/M+.simc -text
 *.jar binary

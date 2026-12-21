@@ -22,15 +22,16 @@ public final class Reports implements ExecutionListener {
     private static final String PANEL="APL Lab";
     private static final Key<String> REPORT=Key.create("lab.simc.report");
     public static final class Panel implements ToolWindowFactory, DumbAware {
-        @Override public Object isApplicableAsync(Project p, kotlin.coroutines.Continuation<? super Boolean> continuation) {
-            return ours(p);
-        }
+        @Override public boolean isApplicable(Project p){return ours(p);}
         @Override public void createToolWindowContent(Project project, ToolWindow window){
-            window.setToHideOnEmptyContent(true);
+            window.setToHideOnEmptyContent(false);
+            Content history=ContentFactory.getInstance().createContent(new ReportHistory(project),"History",false);
+            history.setCloseable(false);
+            window.getContentManager().addContent(history);
         }
     }
     private static final Logger LOG=Logger.getInstance(Reports.class);
-    private static final String RUN="[0-9]{8}-[0-9]{6}-[0-9]{3}-(?:quick|full)";
+    private static final String RUN=ReportStore.RUN;
     private static final Pattern PATH=Pattern.compile("("+RUN+")[\\\\/]index\\.html");
     private static final Pattern TITLE=Pattern.compile("(?is)<title>(.*?)</title>");
     static boolean ours(Project p) {
@@ -53,7 +54,9 @@ public final class Reports implements ExecutionListener {
                 if(output.length()>16384) output.delete(0,output.length()-8192);
             }
             @Override public synchronized void processTerminated(ProcessEvent event){
-                if(event.getExitCode()!=0 || !ours(project)) return;
+                if(!ours(project)) return;
+                ApplicationManager.getApplication().invokeLater(()->afterRun(project));
+                if(event.getExitCode()!=0) return;
                 int marker=output.lastIndexOf("APL Lab panel: ");
                 if(marker<0) return;
                 Matcher match=PATH.matcher(output.substring(marker));
@@ -64,23 +67,56 @@ public final class Reports implements ExecutionListener {
             }
         });
     }
+
+    static void afterRun(Project p){
+        if(ours(p))Retention.apply(p,()->LabRun.organize(p));
+    }
+    static void history(Project p,boolean show){
+        if(!ours(p))return;
+        ToolWindow window=ToolWindowManager.getInstance(p).getToolWindow(PANEL);
+        if(window==null)return;
+        if(show)window.setAvailable(true);
+        ContentManager manager=window.getContentManager();
+        for(Content c:manager.getContents())if(c.getComponent() instanceof ReportHistory h){
+            h.reload();
+            if(show){manager.setSelectedContent(c);window.show(null);}
+            return;
+        }
+    }
+    static void syncTabs(Project p,List<ReportStore.Run> runs,boolean deleted,String name){
+        ToolWindow window=ToolWindowManager.getInstance(p).getToolWindow(PANEL);
+        if(window==null)return;
+        ContentManager manager=window.getContentManager();
+        for(Content c:manager.getContents()){
+            String key=c.getUserData(REPORT);
+            if(key==null)continue;
+            for(var r:runs)if(key.startsWith(r.id()+"/")){
+                if(deleted)manager.removeContent(c,true);
+                else if(key.endsWith("/index"))c.setDisplayName(name.isBlank()?"APL Lab "+r.stamp().substring(11):name);
+                break;
+            }
+        }
+    }
+    public static final class History extends AnAction {
+        @Override public ActionUpdateThread getActionUpdateThread(){return ActionUpdateThread.BGT;}
+        @Override public void update(AnActionEvent e){e.getPresentation().setEnabledAndVisible(ours(e.getProject()));}
+        @Override public void actionPerformed(AnActionEvent e){history(e.getProject(),true);}
+    }
     public static final class Latest extends AnAction {
         @Override public ActionUpdateThread getActionUpdateThread(){return ActionUpdateThread.BGT;}
         @Override public void update(AnActionEvent e){e.getPresentation().setEnabledAndVisible(ours(e.getProject()));}
         @Override public void actionPerformed(AnActionEvent e){if(ours(e.getProject())) open(e.getProject(),null,"index");}
     }
-    private static void open(Project project,String id,String page){
+    static void open(Project project,String id,String page){
+        if(!ours(project)||!com.intellij.ide.trustedProjects.TrustedProjects.isProjectTrusted(project))return;
         ApplicationManager.getApplication().executeOnPooledThread(()->{
             try {
                 Path root=reports(project);
-                String folder=id;
-                if(folder==null) try(Stream<Path> dirs=Files.list(root)){
-                    folder=dirs.filter(f->Files.isRegularFile(f.resolve("index.html")))
-                        .map(f->f.getFileName().toString()).filter(n->n.matches(RUN)).max(String::compareTo).orElseThrow();
-                }
-                final String run=folder;
-                Path file=root.resolve(run).resolve(page+".html").toRealPath();
+                Path dir=new ReportStore(root.getParent()).locate(id);
+                final String run=dir.getFileName().toString();
+                Path file=dir.resolve(page+".html").toRealPath();
                 if(!file.startsWith(root)) return;
+                String alias=ReportStore.properties(dir.resolve("report-info.xml")).getProperty("name","");
                 String html=Files.readString(file);
                 Matcher m=TITLE.matcher(html);
                 String label=page.equals("index")?"APL Lab":page;
@@ -110,7 +146,7 @@ public final class Reports implements ExecutionListener {
                         query.addHandler(value->{
                             String[] parts=value.split("\\|",-1);
                             if(ours(project) && parts.length==3 && parts[0].equals("open")
-                                && parts[1].equals(run) && parts[2].matches("[-a-zA-Z0-9_+]{1,63}"))
+                                && parts[1].equals(run) && parts[2].matches("[-a-zA-Z0-9_+]{1,63}(?:\\.[-a-zA-Z0-9_+]{1,63}){0,2}"))
                                 open(project,run,parts[2]);
                             return null;
                         });
@@ -118,6 +154,7 @@ public final class Reports implements ExecutionListener {
                         browser.loadHTML(html.replace("<body>","<body>"+bridge));
                     } else browser.loadURL(file.toUri().toASCIIString());
                     String shortName=label+" "+run.substring(9,11)+":"+run.substring(11,13)+":"+run.substring(13,15);
+                    if(page.equals("index")&&!alias.isBlank())shortName=alias;
                     Content content=ContentFactory.getInstance().createContent(browser.getComponent(),shortName,false);
                     content.setDescription(title);
                     content.putUserData(REPORT,key);

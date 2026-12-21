@@ -64,8 +64,16 @@ Data comes from SimulationCraft on GitHub, Wowhead and its icon CDN, and Raidbot
 
 [Preview the talent tree](docs/tree.png)
 
-## Standalone Windows and source builds
+## Build from source
 
-The root project and build scripts target 1.3.1. See the [Quick and Full guide](https://github.com/indrih17/simc-apl-lab/blob/8886d008c0f33baa31650a8ea6222e31e4101faf/README.md#standalone-windows) for standalone runs and build instructions. For the 1.4.0 workflow above, install the Marketplace plugin and open [Guardian Example](examples/Guardian).
+Build **1.4.0** on Windows with PowerShell 7, .NET Framework 4.x and IntelliJ IDEA 2026.2 with JCEF and JBR 25.
+
+```powershell
+.\BuildPlugin.ps1 -Idea "$HOME\AppData\Local\Programs\IntelliJ IDEA"
+```
+
+This compiles the runner and plugin, embeds the [Guardian template](examples/Guardian) and runs the Java tests. Install `SimCTools/SimCReports.jar` from disk or use `.\gradlew.bat buildPlugin` with JDK 25 for a distribution ZIP. See [build notes](docs/build.md) for verification and source provenance.
+
+The [standalone Windows runner](standalone) retains the 1.3.1 Quick and Full workflow. Run `Build.cmd` inside that folder and follow the [standalone guide](https://github.com/indrih17/simc-apl-lab/blob/8886d008c0f33baa31650a8ea6222e31e4101faf/README.md#standalone-windows).
 
 [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)

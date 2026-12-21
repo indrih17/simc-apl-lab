@@ -1,0 +1,11 @@
+SimCTools/apl-lab.marker
+Suite/apl.simc
+Suite/details.simc
+Suite/comparisons.simc
+Suite/characters/raid_char.simc
+Suite/characters/mplus_char.simc
+Suite/scenarios/raid.simc
+Suite/scenarios/murder_row.simc
+Suite/scenarios/murder_row_24.simc
+Suite/scenarios/kings_rest.simc
+.gitignore

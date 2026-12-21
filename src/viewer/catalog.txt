@@ -1,0 +1,287 @@
+buff at_max_stacks cooldown_react cooldown_remains default_value down duration elapsed expiration_delay_remains internal_cooldown_remains last_expire last_trigger max_stack react react_pct remains stack stack_pct stack_value tick_time tick_time_remains up value
+dot active_dots attack_power crit_dmg crit_pct current_ticks duration extended_time haste_pct haste_pct_next_tick max_stacks multiplier pmultiplier refreshable remains spell_power stack tick_dmg tick_time_remains ticking ticks ticks_remain ticks_remain_fractional
+cooldown base_duration charges charges_fractional duration duration_expected duration_guess full_recharge_time max_charges ready recharge_time remains remains_expected remains_guess up
+action active_dots available_targets base_cost cast_delay cast_remains cast_time casting channel_remains channeling charges charges_fractional cooldown cooldown_react cost cost_affordable crit_damage crit_heal crit_pct_current crit_tick_damage crit_tick_heal damage enabled energize_amount execute_remains execute_time executing full_recharge_time gcd hit_damage hit_heal hit_tick_damage last_used max_charges multiplier new_tick_time persistent_multiplier primary_target ready recharge_time target tick_damage tick_heal tick_multiplier tick_time travel_time usable usable_in
+player attack_crit attack_haste auto_attack_speed block_chance bugs dodge_chance has_absorb in_boss_encounter in_combat is_add is_boss is_enemy level mastery_value name parry_chance position_back position_front ptr raw_haste_pct self spell_cast_speed spell_crit spell_haste target time_to_bloodlust
+sim active_allied_augmentations active_allies active_enemies channel_lag channel_lag_stddev desired_tank_targets desired_targets enemies expected_combat_length fight_remains initial_targets interpolated_fight_remains nonexecute_actors_pct time
+params action_skill add_queue_lag can_have_one_button_penalty cancel_if chain cooldown_allow_casting_success cycle_players cycle_targets early_chain_if if interrupt interrupt_global interrupt_if interrupt_immediate line_cd max_cycle_targets moving sync target target_if use_off_gcd use_while_casting wait_on_ready
+variable condition default delay name op value value_else
+op add ceil div floor max min mod mul pow print report reset set setif sub
+resource deficit max max_nonproc net_regen pct pct_nonproc percent regen
+death_knight.action abomination_limb antimagic_shell antimagic_zone any_dnd army_of_the_dead auto_attack blood_boil breath_of_sindragosa chains_of_ice consumption dancing_rune_weapon dark_command dark_transformation death_and_decay death_coil death_grip death_strike deaths_caress dnd_any empower_rune_weapon epidemic festering_strike frost_strike frostbane frostscythe frostwyrms_fury glacial_advance gorefiends_grasp heart_strike howling_blast icebound_fortitude marrowrend mind_freeze obliterate outbreak pillar_of_frost putrefy raise_dead reapers_mark remorseless_winter scourge_strike soul_reaper vampiric_blood
+death_knight.opt.auto_attack sync_weapons
+death_knight.opt.army_of_the_dead precombat_time
+demon_hunter.action abyssal_gaze annihilation auto_attack blade_dance blur chaos_nova chaos_strike collapsing_star consume consume_magic cull death_sweep demon_spikes devour disrupt eradicate essence_break eye_beam fel_devastation fel_rush felblade fiery_brand fracture hungering_slash immolation_aura infernal_strike metamorphosis pick_up_fragment pierce_the_veil predators_wake reap reapers_toll reavers_glaive sigil_of_flame sigil_of_spite soul_barrier soul_carver soul_cleave soul_immolation spirit_bomb the_hunt throw_glaive vengeful_retreat void_ray voidblade
+demon_hunter.expr cooldown.bd_ds_shared.remains void_metamorphosis_base_drain_ps void_metamorphosis_drain_ps
+demon_hunter.opt.metamorphosis landing_distance
+demon_hunter.opt.pick_up_fragment mode type
+druid.action auto_attack barkskin bear_form berserk berserk_only bristling_fur cancelform cat_form celestial_alignment celestial_alignment_only chomp convoke_the_spirits dash eclipse efflorescence entangling_roots feral_frenzy ferocious_bite force_of_nature frantic_frenzy frenzied_regeneration full_moon fury_of_elune growl half_moon heart_of_the_wild incapacitating_roar incarnation innervate ironfur lifebloom lunar_beam lunar_eclipse lunar_inspiration maim mangle maul maul_only moonfire moonfire_cat moonfire_only moonkin_form moons natures_cure new_moon primal_wrath prowl rake raze red_moon regrowth rejuvenation remove_corruption rip shred skull_bash solar_beam solar_eclipse soothe stampeding_roar starfall starfire starsurge sundering_roar sunfire survival_instincts swiftmend swipe swipe_bear swipe_cat thrash tiger_dash tigers_fury tranquility wild_charge wild_growth wild_guardian wild_mushroom wrath
+druid.balance.expr astral_power full_moon half_moon new_moon
+druid.feral.expr halazzis_fury_duration
+druid.guardian.expr rampant_thorn_berserk_extension
+druid.expr combo_points
+druid.opt.ferocious_bite max_energy
+druid.opt.maul max_rage
+druid.opt.raze max_rage
+druid.aura lycaras_teachings_haste:378989
+druid.aura lycaras_teachings_crit:378990
+druid.aura lycaras_teachings_vers:378991
+druid.aura lycaras_teachings_mast:378992
+druid.aura ascendant_stars:1263382
+druid.aura ascendant_stars_starfall:1263401
+druid.aura astral_communion:450599
+druid.aura balance_of_all_things_arcane:394050
+druid.aura balance_of_all_things_nature:394049
+druid.aura dreamstate:450346
+druid.aura elunes_challenge:1240285
+druid.aura fury_of_elune:202770
+druid.aura lunar_eclipse_override:1233353
+druid.aura sundered_firmament:394108
+druid.aura parting_skies:395110
+druid.aura orbit_breaker:1303480
+druid.aura owlkin_frenzy:157228
+druid.aura solstice:343648
+druid.aura starfall:191034
+druid.aura starlord:279709
+druid.aura starweavers_warp:393942
+druid.aura starweavers_weft:393944
+druid.aura touch_the_cosmos:450360
+druid.aura coiled_to_spring:449538
+druid.aura flash_of_clarity:1272262
+druid.aura halazzis_fury:1301600
+druid.aura hunger_for_battle:1244553
+druid.aura overflowing_power:405189
+druid.aura predatory_swiftness:69369
+druid.aura unseen_predators_craving:1263939
+druid.aura answered_calling:1308647
+druid.aura galactic_guardian:213708
+druid.aura gift_of_an_ancient_guardian:1251877
+druid.aura gore:93622
+druid.aura gory_fur_ironfur:201671
+druid.aura gory_fur_maul:1307881
+druid.aura lunar_wrath:1253600
+druid.aura natural_resilience:1278800
+druid.aura persistence:1251407
+druid.aura rampant_thorn:1310213
+druid.aura ursocs_fury:372505
+druid.aura abundance:207640
+druid.aura call_of_the_elder_druid:319454
+druid.aura incarnation_tree_of_life:5420
+druid.aura oath_of_the_elder_druid:338643
+druid.aura soul_of_the_forest_tree:114108
+druid.aura blooming_infusion_damage:429474
+druid.aura blooming_infusion_heal:429438
+druid.aura boundless_moonlight_heal:425217
+druid.aura dream_burst:433832
+druid.aura implant:455496
+druid.aura killing_strikes_combat:441827
+druid.aura ravage:441585
+druid.aura ravage:441602
+druid.aura root_network:439887
+druid.aura strategic_infusion:439891
+druid.aura sylvan_beckoning:1264618
+druid.aura feline_potential:441702
+druid.aura feline_potential_counter:441701
+druid.aura ursine_potential:441698
+druid.aura ursine_potential_counter:441695
+druid.aura wildshape_mastery:441685
+evoker.action azure_strike azure_sweep blistering_scales breath_of_eons deep_breath disintegrate dragonrage ebon_might emerald_blossom eruption eternity_surge expunge fire_breath fury_of_the_aspects hover landslide living_flame obsidian_scales oppressing_roar prescience pyre quell time_skip time_spiral tip_the_scales unbound_flame upheaval verdant_embrace void_strike
+evoker.opt.living_flame heal
+evoker.opt.prescience use_auto
+hunter.action aimed_shot arcane_shot aspect_of_the_eagle auto_attack auto_shot barbed_shot bestial_wrath black_arrow boomstick call_pet_1 cobra_shot counter_shot explosive_shot freezing_trap harpoon harriers_cry hatchet_toss kill_command kill_shot moonlight_chakram multishot muzzle rapid_fire raptor_strike raptor_strike_eagle steady_shot summon_pet takedown tar_trap trueshot volley wailing_arrow wild_thrash wildfire_bomb
+hunter.opt.bestial_wrath precast_time
+hunter.aura beast_cleave:118455
+hunter.aura bestial_wrath:186254
+hunter.aura bestial_wrath_apex:1285912
+hunter.aura solitary_companion:474751
+hunter.aura beast_cleave:268877
+hunter.aura huntmasters_call:459731
+hunter.aura summon_hati:459738
+hunter.aura bloodseeker:260249
+hunter.aura endurance_training:264662
+hunter.aura pathfinding:264656
+hunter.aura predators_thirst:264663
+mage.action any_blink arcane_barrage arcane_blast arcane_explosion arcane_intellect arcane_missiles arcane_orb arcane_pulse arcane_surge blink blink_any blizzard cold_snap combustion comet_storm cone_of_cold counterspell dragons_breath evocation fire_blast fireball flamestrike flurry freeze frost_nova frostbolt frostfire_bolt frozen_orb glacial_spike ice_lance ice_nova meteor mirror_image presence_of_mind prismatic_bolt pyroblast ray_of_frost scorch shimmer summon_water_elemental supernova time_warp touch_of_the_magi water_jet
+mage.expr comet_storm_remains hot_streak_spells_in_flight icicles
+mage.opt.arcane_missiles allow_arcane_missiles_delay
+mage.aura arcane_charge:36032
+mage.aura arcane_familiar:210126
+mage.aura arcane_salvo:1242974
+mage.aura arcane_surge:365362
+mage.aura clearcasting:263725
+mage.aura cumulative_power:1296930
+mage.aura enlightened:1217242
+mage.aura evocation:12051
+mage.aura intuition:1223797
+mage.aura overpowered_missiles:1277009
+mage.aura presence_of_mind:205025
+mage.aura prismatic_bolt:1295942
+mage.aura void_focus:1322837
+mage.aura feel_the_burn:383395
+mage.aura fevered_incantation:383811
+mage.aura fiery_rush:383637
+mage.aura fired_up:1257350
+mage.aura heat_shimmer:458964
+mage.aura heating_up:48107
+mage.aura hot_streak:48108
+mage.aura pyroclasm:269651
+mage.aura brain_freeze:190446
+mage.aura comet_storm:1247778
+mage.aura fingers_of_frost:44544
+mage.aura freezing_rain:270232
+mage.aura glacial_spike:1222865
+mage.aura hand_of_frost:1263263
+mage.aura icicles:205473
+mage.aura permafrost_lances:455122
+mage.aura rapid_refreezing:1310248
+mage.aura thermal_void:1247730
+mage.aura frostfire_empowerment:431177
+mage.aura splinterstorm:1247908
+mage.aura arcane_soul:451038
+mage.aura glorious_incandescence:451073
+mage.aura hyperthermia:383874
+mage.aura hyperthermia_damage:1242220
+mage.aura spellfire_sphere:448604
+mage.aura brainstorm:461531
+mage.aura overflowing_energy:394195
+monk.action auto_attack black_ox_brew blackout_kick breath_of_fire celestial_brew celestial_conduit celestial_infusion chi_burst crackling_jade_lightning empty_the_cellar expel_harm exploding_keg fists_of_fury flying_serpent_kick fortifying_brew invoke_niuzao invoke_niuzao_the_black_ox invoke_xuen invoke_xuen_the_white_tiger keg_smash purifying_brew rising_sun_kick rushing_jade_wind rushing_wind_kick slicing_winds snapshot_stats spinning_crane_kick strike_of_the_windlord tiger_palm touch_of_death touch_of_karma unity_within whirling_dragon_punch zenith zenith_stomp
+monk.opt.auto_attack sync_weapons
+monk.opt.touch_of_karma interval interval_stddev pct_health
+monk.opt.breath_of_fire no_bof_hit
+paladin.action ardent_defender auto_attack avengers_shield avenging_crusader avenging_wrath beacon_of_light blade_of_justice blessed_hammer blessing_of_protection blessing_of_sacrifice blessing_of_spellwarding blinding_light consecration crusader_strike devotion_aura divine_protection divine_shield divine_steed divine_storm divine_toll execution_sentence flash_of_light guardian_of_ancient_kings hammer_of_justice hammer_of_light hammer_of_the_righteous hammer_of_wrath hand_of_reckoning holy_armaments holy_light holy_prism holy_shock judgment lay_on_hands light_of_dawn lights_hammer rebuke rite_of_adjuration rite_of_sanctification sentinel shield_of_the_righteous shield_of_vengeance templar_slash templar_strike templars_verdict wake_of_ashes word_of_glory
+paladin.opt.consecration precombat_time
+paladin.opt.holy_shock damage
+paladin.aura blessing_of_protection:1022
+paladin.aura blessing_of_spellwarding:204018
+paladin.aura devotion_aura:465
+paladin.aura faiths_armor:379017
+paladin.aura divine_resonance:355455
+paladin.aura divine_resonance:1266308
+paladin.aura hammer_of_wrath:1277026
+paladin.aura afterimage:400745
+paladin.aura vanguard:1268810
+paladin.aura valor:1269179
+paladin.aura light_blessed_shield:1272298
+paladin.aura infusion_of_light:54149
+paladin.aura ardent_defender:31850
+paladin.aura guardian_of_ancient_kings:86659
+paladin.aura blessed_hammer_absorb:204301
+paladin.aura bulwark_of_order:209389
+paladin.aura redoubt:280373
+paladin.aura bulwark_of_righteous_fury:386652
+paladin.aura shining_light_free:327510
+paladin.aura rush_of_light:407065
+paladin.aura templar_strikes:406648
+paladin.aura empyrean_power:326733
+paladin.aura judge_jury_and_executioner:1253174
+paladin.aura empyrean_legacy:387178
+paladin.aura rise_from_ash:454693
+paladin.aura winning_streak:1216828
+paladin.aura all_in:1216837
+paladin.aura art_of_war:406086
+paladin.aura righteous_cause:402916
+paladin.aura execution_sentence:1234189
+priest.action angelic_feather apotheosis desperate_prayer dispersion evangelism fade flash_heal guardian_spirit halo holy_fire holy_nova holy_word_chastise holy_word_sanctify holy_word_serenity levitate mind_blast mind_flay mind_flay_insanity pain_suppression penance power_infusion power_infusion_other power_word_fortitude power_word_radiance power_word_shield psychic_scream shadow_word_death shadow_word_madness shadow_word_pain shadowform silence smite tentacle_slam ultimate_penitence uppies vampiric_embrace vampiric_touch void_blast void_shield void_torrent void_volley voidform
+priest.opt.ultimate_penitence nested_action
+priest.aura master_the_darkness:1253591
+priest.aura dark_transference:1307795
+priest.aura harsh_discipline:373183
+priest.aura borrowed_time:390692
+priest.aura mind_devourer:373204
+priest.aura thing_from_beyond:373277
+priest.aura screams_of_the_void:393919
+rogue.action adrenaline_rush ambush apply_poison auto_attack backstab between_the_eyes black_powder blade_flurry blade_rush cancel_autoattack cheap_shot coup_de_grace crimson_tempest deathmark detection dispatch distract envenom eviscerate fan_of_knives feint garrote gloomblade goremaws_bite gouge keep_it_rolling kick kidney_shot killing_spree kingsbane mutilate pistol_shot poisoned_knife preparation roll_the_bones rupture secret_technique shadow_blades shadow_dance shadowstep shadowstrike shiv shuriken_storm shuriken_toss sinister_strike slice_and_dice sprint stealth swap_weapon thistle_tea vanish
+rogue.expr bleeds cp_max_spend effective_combo_points improved_garrote_remains poison_remains poisoned poisoned_bleeds poisons priority_rotation used_for_danse
+rogue.opt.apply_poison lethal lethal_dtb nonlethal nonlethal_dtb
+rogue.opt.adrenaline_rush precombat_seconds
+rogue.opt.blade_flurry precombat_seconds
+rogue.opt.roll_the_bones precombat_seconds
+rogue.opt.shadow_blades precombat_seconds
+rogue.opt.slice_and_dice precombat_seconds
+rogue.opt.stealth precombat_seconds
+rogue.opt.thistle_tea precombat_seconds
+shaman.action ancestral_guidance ancestral_swiftness ascendance auto_attack bloodlust capacitor_totem chain_heal chain_lightning crash_lightning doom_winds earth_elemental earth_shield earth_shock earthquake elemental_blast feral_lunge fire_elemental flame_shock flametongue_weapon frost_shock ghost_wolf healing_rain healing_stream_totem healing_surge healing_wave lava_burst lava_lash lightning_bolt lightning_shield natures_swiftness primordial_storm riptide spirit_walk spiritwalkers_grace stormkeeper stormstrike sundering surging_totem tempest thundercharge thunderstorm thunderstrike_ward voltaic_blaze wind_shear windfury_weapon windstrike
+shaman.expr rolling_thunder.next_tick total_awaken_count tww3_procs_to_asc
+shaman.opt.auto_attack swing_timer_variance sync_weapons
+shaman.opt.crash_lightning crl_precombat_time
+shaman.aura elemental_blast_critical_strike:118522
+shaman.aura elemental_blast_haste:173183
+shaman.aura elemental_blast_mastery:173184
+shaman.aura stormkeeper:191634
+shaman.aura tempest:454015
+shaman.aura unlimited_power:454394
+shaman.aura arc_discharge:470532
+shaman.aura storm_swell:455089
+shaman.aura amplification_core:456369
+shaman.aura whirling_air:453409
+shaman.aura whirling_fire:453405
+shaman.aura whirling_earth:453406
+shaman.aura lightning_shield:192106
+shaman.aura totemic_rebound:458269
+shaman.aura surging_totem:1221347
+shaman.aura lava_surge:77762
+shaman.aura wind_gust:263806
+shaman.aura power_of_the_maelstrom:191877
+shaman.aura thundercharge:204366
+shaman.aura earth_elemental:188616
+shaman.aura call_of_the_ancestors:447244
+shaman.aura ancestral_swiftness:443454
+shaman.aura purging_flames:1259491
+shaman.aura thunderous_velocity:1272101
+shaman.aura molten_weapon:224125
+shaman.aura crackling_surge:224127
+shaman.aura converging_storms:198300
+shaman.aura hot_hand:215785
+shaman.aura stormsurge:201846
+shaman.aura maelstrom_weapon:344179
+shaman.aura static_accumulation:384437
+shaman.aura doom_winds:466772
+shaman.aura windfury_weapon:319773
+shaman.aura stormblast:470466
+shaman.aura lightning_strikes:384451
+shaman.aura surging_elements:382043
+shaman.aura storm_unleashed:1262830
+shaman.aura elemental_overflow:1239170
+shaman.aura lively_totems:461242
+shaman.aura flowing_elements:1300219
+shaman.aura overcharge_tier:1300222
+shaman.aura short_circuit:1299991
+warlock.action agony call_dreadstalkers cataclysm channel_demonfire chaos_bolt conflagrate corruption dark_harvest demonbolt drain_life drain_soul grimoire_fel_ravager grimoire_imp_lord grimoire_of_sacrifice hand_of_guldan haunt havoc immolate implosion incinerate infernal_bolt interrupt malefic_grasp malevolence power_siphon rain_of_fire ruination seed_of_corruption shadow_bolt shadowburn soul_fire soulburn summon_darkglare summon_demonic_tyrant summon_doomguard summon_felguard summon_felhunter summon_imp summon_incubus summon_infernal summon_pet summon_sayaad summon_succubus summon_voidwalker unstable_affliction wither
+warlock.expr can_seed demonic_art diabolic_ritual havoc_active havoc_remains igb_ratio incoming_imps last_cast_igb_imps last_cast_imps pet_count time_to_shard two_cast_igb_imps two_cast_imps
+warrior.action auto_attack avatar battle_shout battle_stance berserker_rage berserker_stance bladestorm bloodbath bloodthirst champions_leap champions_spear charge cleave colossus_smash crushing_blow defensive_stance demolish demoralizing_shout devastate die_by_the_sword enraged_regeneration execute hamstring heroic_charge heroic_leap heroic_strike heroic_throw ignore_pain impending_victory intervene mortal_strike odyns_fury overpower piercing_howl pummel raging_blow rallying_cry rampage ravager recklessness rend revenge shattering_throw shield_block shield_charge shield_slam shield_wall shockwave slam spell_reflection storm_bolt sweeping_strikes taunt thunder_blast thunder_clap victory_rush whirlwind wrecking_throw
+warrior.opt.auto_attack sync_weapons
+warrior.opt.heroic_charge distance
+warrior.opt.battle_stance toggle
+warrior.opt.berserker_stance toggle
+warrior.opt.defensive_stance toggle
+warrior.aura revenge:5302
+warrior.aura collateral_damage:334783
+warrior.aura champions_spear:376080
+warrior.aura bounding_stride:202164
+warrior.aura battle_shout_highlight:1271909
+warrior.aura enrage:184362
+warrior.aura frenzy:335082
+warrior.aura into_the_fray:202602
+warrior.aura ravager:228920
+warrior.aura surge_of_adrenaline:1265560
+warrior.aura berserk:1269349
+warrior.aura seeing_red:386486
+warrior.aura violent_outburst:386478
+warrior.aura best_served_cold:1234772
+warrior.aura colossal_might:440989
+warrior.aura celeritous_conclusion_haste:1270843
+warrior.aura celeritous_conclusion_crit:1270846
+warrior.aura cut_to_the_bone:1270840
+warrior.aura executioner:445584
+warrior.aura imminent_demise:445606
+warrior.aura brutal_finish:446918
+warrior.aura fierce_followthrough:458689
+warrior.aura opportunist:456120
+warrior.aura violent_euphoria:1270731
+warrior.aura thunder_blast:435615
+warrior.aura burst_of_power:437121
+warrior.aura master_of_warfare_proc:1269391
+warrior.aura heroic_might_accumulator:1292058
+warrior.aura heroic_might:1292058
+warrior.aura winding_up:1300670
+warrior.aura vengeful_shield:1300681

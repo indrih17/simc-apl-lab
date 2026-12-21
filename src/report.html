@@ -1,65 +1,188 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@@TITLE@@</title>
 <style>
 :root{color-scheme:dark;--muted:#a3b6c8;--edge:#3c3d40;--teal:#69e3cb;--ink:#edf5fa}
-*{box-sizing:border-box}body{margin:0 auto;background:#1a1b1d;color:var(--ink);font:14px/1.45 "Segoe UI",sans-serif;max-width:1450px;padding:24px}
-header,nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
-h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-.7px}h2{font-size:17px;margin:22px 0 8px}small,.sub{color:var(--muted);font-size:12px}small{display:block}
-.mode{background:#343538;padding:5px 10px;border-radius:6px;color:#99e7ed;font-weight:600}
-nav{margin:18px 0;align-items:stretch}article{border:1px solid var(--edge);background:#252629;border-radius:10px;padding:14px;min-width:0;flex:1 1 175px;overflow-wrap:anywhere}
-article a{font-size:18px;font-weight:700}a,.up{color:var(--teal)}a{text-decoration:none}a:hover{text-decoration:underline}
-.scroll{overflow:auto;border:1px solid var(--edge);border-radius:8px}table{width:100%;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:10px;border-bottom:1px solid var(--edge);vertical-align:top;white-space:nowrap}thead th{background:#303135;position:sticky;top:0;z-index:2}tbody tr:nth-child(even){background:#212225}
-tr:hover td{background:#38393d}th:first-child,td:first-child{text-align:left;overflow-wrap:anywhere;white-space:normal;min-width:105px;max-width:280px;position:sticky;left:0;background:#28292c}thead th:first-child{z-index:3}
+*{box-sizing:border-box}
+body{margin:0 auto;background:#1a1b1d;color:var(--ink);font:14px/1.45 "Segoe UI",sans-serif;max-width:1260px;padding:24px}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:-.7px}
+h2{font-size:20px;letter-spacing:-.3px}
+h3{font-size:16px;overflow-wrap:anywhere}
+small,.sub{color:var(--muted);font-size:12px}
+small{display:block}
+a,.up{color:var(--teal)}
+a{text-decoration:none}
+a:hover{text-decoration:underline}
 .down{color:#ff9799}
-.sub{overflow-wrap:anywhere}
-@media(max-width:850px){body{padding:10px;font-size:13px}h1{font-size:21px}article{padding:9px}article{flex-basis:112px}nav{gap:6px}th,td{padding:6px}small,.sub{font-size:11px}td span{display:block}}
-#results td span{margin-left:8px;font-weight:600}#results tbody tr:first-child{background:#2b2c30}
-#results td:first-child,#results th:first-child{width:30%}
-#cards article{padding:10px 12px}#cards a{display:block;font-size:15px}#cards small{margin-top:3px}
-#meta{margin-top:4px}nav{margin:12px 0}h2{margin:16px 0 6px}
-@media(max-width:850px){#results td span{margin-left:0}#cards article{padding:7px}#cards a{font-size:13px}#results td,#results th{padding:6px 4px}#results td:first-child,#results th:first-child{width:26%;min-width:80px}h2{font-size:16px}h1{font-size:19px}#results small{font-size:10px}}
+.run-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px}
+.mode{background:#343538;padding:5px 10px;border-radius:6px;color:#99e7ed;font-weight:600}
+#meta{margin-top:4px;overflow-wrap:anywhere}
+.character{margin-top:24px}
+.character-header{margin-bottom:10px}
+.character-header .sub,.profile-header .sub{margin-top:3px;overflow-wrap:anywhere}
+.profiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--profile-width,500px)),1fr));gap:12px;align-items:start}
+.profile{min-width:0;background:#222326;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.profile-header{padding:10px 12px}
+.scroll{overflow:auto}
+table{width:100%;border-spacing:0;border-collapse:separate;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 10px;border-bottom:1px solid var(--edge);vertical-align:top}
+thead th{background:#303135}
+thead th:not(:first-child){min-width:122px}
+thead small{font-weight:400}
+tbody th,td{font-variant-numeric:tabular-nums}
+td{white-space:nowrap}
+tr:hover td,tr:hover th[scope="row"]{background:#303135}
+th:first-child{text-align:left;overflow-wrap:anywhere;min-width:108px;max-width:220px}
+th[scope="row"]{font-weight:500;position:sticky;left:0;background:#28292c}
+tr:last-child td,tr:last-child th[scope="row"]{border-bottom:0}
+tbody+tbody .metric{border-top:1px solid var(--edge)}
+.metric{font-size:12px;color:#c9d6e0;background:#292a2e}
+.baseline td{background:#252629}
+.delta{margin-left:7px;font-weight:600}
+#legend{margin-top:14px}
+@media(max-width:600px){
+ body{padding:12px;font-size:13px}
+ h1{font-size:21px}
+ .character{margin-top:18px}
+ th,td{padding:6px 7px}
+ thead th:not(:first-child){min-width:108px}
+ th:first-child{min-width:82px}
+ .delta{display:block;margin-left:0}
+}
 </style>
-<body><header><div><h1 id="name"></h1></div><div class="mode" id="mode"></div></header>
-<p id="meta" class="sub"></p><nav id="cards"></nav>
-<div id="results"></div>
-<p class="sub" style="margin-top:9px">Δ vs baseline · ± confidence half-width · n samples · — unavailable</p>
+<body>
+<header class="run-header"><div><h1 id="name"></h1><p id="meta" class="sub"></p></div><div class="mode" id="mode"></div></header>
+<main id="results"></main>
+<p class="sub" id="legend">Δ vs baseline · ± confidence half-width · n samples · — unavailable</p>
 <script id="data" type="application/json">@@DATA@@</script>
 <script>
 'use strict';
-const r=JSON.parse(document.getElementById('data').textContent);
-const $=id=>document.getElementById(id), esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(n,d=0)=>Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d}):'—';
-const table=(cols,rows)=>'<div class="scroll"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-const specs=[...new Set(r.scenarios.map(s=>s.spec).filter(Boolean))];
-const label=r.name.replace(/^APL Lab(?: |$)/,'').trim();
-$('name').textContent=[specs.length===1?specs[0]:'',label].filter(Boolean).join(' · ')||'APL comparison';
-$('mode').textContent=r.id.split('-').pop().toUpperCase()+' · '+fmt(r.iterations)+' iterations';
-$('meta').textContent=r.id.slice(9,15).match(/../g).join(':')+' · '+r.threads+' threads per scenario · SimC '+r.scenarios[0].version+" / "+r.engineHash.slice(0,12);
-$('cards').innerHTML=r.scenarios.map(s=>{
- const x=s.extras;
- const stats=['crit','haste','mastery','versatility'].filter(k=>Number.isFinite(x[k+'_rating'])).map(k=>(k==='versatility'?'vers':k)+' '+fmt(x[k+'_rating']));
- const gear=[x.trinket1,x.trinket2].filter(Boolean).map(t=>t.replaceAll('_',' '));
- const lines=[[specs.length>1?s.spec:'',s.baseline,x.race==='none'?'':x.race].filter(Boolean).join(' · '),stats.join(' · '),gear.join(' + ')];
- return '<article><a href="'+esc(s.id)+'.html" target="_blank" rel="noopener">'+esc(s.id)+' ↗ · '+fmt(s.duration)+' s'+(s.confidence?' · '+fmt(s.confidence*100,1)+'% CI':'')+'</a>'+lines.filter(Boolean).map(t=>'<small>'+esc(t)+'</small>').join('')+'</article>';
-}).join('');
-document.querySelectorAll('article a').forEach((a,i)=>a.onclick=e=>{if(window.labBridge){e.preventDefault();window.labBridge('open|'+r.id+'|'+r.scenarios[i].id)}});
-const delta=(a,b)=>{if(!Number.isFinite(a)||!(b>0))return '—';let d=100*(a/b-1);return '<span class="'+(d>0?'up':d<0?'down':'')+'">'+(d>0?'+':'')+d.toFixed(2)+'%</span>'};
-function summary(){
- const names=[null,...new Set(r.scenarios.flatMap(s=>s.actors.slice(1).map(a=>a.name)))];
- const cols=['Variant',...r.scenarios.map(s=>s.id)];
- $('results').innerHTML=r.metrics.map(k=>{
-   const title=k==='dps'?'Total DPS':k==='prioritydps'?'Priority DPS':k.toUpperCase();
-   const rows=names.map(n=>[esc(n??'Baseline'),...r.scenarios.map(s=>{
-     const base=s.actors[0].values[k],v=(n===null?s.actors[0]:s.actors.slice(1).find(a=>a.name===n))?.values[k];
-     if(!v)return '—';
-     const change=n!==null&&base?.mean>0?delta(v.mean,base.mean):'';
-     const error=v.err==null?'':'± '+fmt(v.err,v.err<1?2:0)+' · ';
-     return '<b>'+fmt(v.mean)+'</b>'+change+'<small>'+error+'n='+fmt(v.n)+'</small>';
-   })]);
-   return '<h2>'+esc(title)+'</h2>'+table(cols,rows);
- }).join('');
+const r = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const esc = value => String(value ?? '—').replace(/[&<>"']/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+}[c]));
+const fmt = (n, digits = 0) => Number.isFinite(n) ? n.toLocaleString('en-US', {maximumFractionDigits: digits}) : '—';
+const small = text => text ? '<small>' + esc(text) + '</small>' : '';
+const subtitle = items => {
+  const text = items.filter(Boolean).join(' · ');
+  return text ? '<p class="sub">' + esc(text) + '</p>' : '';
+};
+const specs = new Set(r.scenarios.map(s => s.spec).filter(Boolean));
+const label = r.name.replace(/^APL Lab(?: |$)/, '').trim();
+$('name').textContent = [specs.size === 1 ? [...specs][0] : '', label].filter(Boolean).join(' · ') || 'APL comparison';
+$('mode').textContent = fmt(r.iterations) + ' iterations';
+$('meta').textContent = r.id.slice(9,15).match(/../g).join(':') + ' · ' + r.threads +
+  ' threads per scenario · ' + r.jobs + ' parallel · ' + (r.reused ? r.reused + ' reused · ' : '') + r.engineName + ' · ' + r.scenarios[0].game + ' · SimC ' + r.scenarios[0].version + ' / ' + r.engineHash.slice(0,12);
+
+function groupBy(scenarios, key) {
+  const groups = new Map();
+  for (const scenario of scenarios) {
+    const id = key(scenario);
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(scenario);
+  }
+  return [...groups.values()];
 }
-summary();
-</script></body></html>
+
+const describe = [
+  s => specs.size > 1 ? s.spec : '',
+  s => s.extras?.race && s.extras.race !== 'none' ? s.extras.race.replaceAll('_',' ') : '',
+  s => [s.extras?.trinket1, s.extras?.trinket2].filter(Boolean).map(x => x.replaceAll('_',' ')).join(' + '),
+  s => ['crit','haste','mastery','versatility'].filter(k => Number.isFinite(s.extras?.[k + '_rating']))
+    .map(k => (k === 'versatility' ? 'vers' : k) + ' ' + fmt(s.extras[k + '_rating'])).join(' · ')
+];
+
+function sharedDetails(scenarios) {
+  return describe.map(detail => {
+    const value = detail(scenarios[0]);
+    return scenarios.every(s => detail(s) === value) ? value : '';
+  });
+}
+
+function delta(mean, baseline, metric) {
+  if (!Number.isFinite(mean) || !(baseline > 0)) return '';
+  const percent = 100 * (mean / baseline - 1);
+  const improvement = (metric === 'damage_taken'||metric === 'dtps') ? -percent : percent;
+  const color = improvement > 0 ? 'up' : improvement < 0 ? 'down' : '';
+  return '<span class="delta ' + color + '">' + (percent > 0 ? '+' : '') + percent.toFixed(2) + '%</span>';
+}
+
+function metricCell(scenario, metric, name) {
+  const base = scenario.actors[0].values[metric];
+  const value = name === null ? base : scenario.actors.slice(1).find(a => a.name === name)?.values[metric];
+  if (!value) return '<td>—</td>';
+  const error = value.err == null ? '' : '± ' + fmt(value.err, value.err < 1 ? 2 : 0) + ' · ';
+  return '<td><b>' + fmt(value.mean) + '</b>' + (name === null ? '' : delta(value.mean, base?.mean, metric)) +
+    small(error + 'n=' + fmt(value.n)) + '</td>';
+}
+
+function scenarioHeader(scenario, profileDetails) {
+  const id = esc(scenario.id);
+  const link = '<a data-scenario="' + id + '" href="' + id + '.html" target="_blank" rel="noopener">' +
+    esc(scenario.scenario || scenario.id) + ' ↗</a>';
+  const context = describe.map((detail, i) => profileDetails[i] ? '' : detail(scenario)).filter(Boolean);
+  return '<th scope="col">' + link + small(fmt(scenario.duration) + ' s' +
+    (scenario.confidence ? ' · ' + fmt(scenario.confidence * 100, 1) + '% CI' : '')) +
+    context.map(small).join('') + '</th>';
+}
+
+function profileTable(scenarios, profileDetails) {
+  const columns = '<thead><tr><th scope="col">APL</th>' +
+    scenarios.map(s => scenarioHeader(s, profileDetails)).join('') + '</tr></thead>';
+  const metrics = r.metrics.filter(metric => scenarios.some(s => s.actors.some(a => a.values[metric])));
+  const groups = metrics.map(metric => {
+    const title = metric === 'dps' ? 'Total DPS' : metric === 'prioritydps' ? 'Priority DPS' : metric === 'dtps' ? 'DTPS' : metric === 'damage_taken' ? 'Damage Taken' : metric.toUpperCase();
+    const names = [null, ...new Set(scenarios.flatMap(s => s.actors.slice(1).map(a => a.name)))];
+    const rows = names.map(name => '<tr' + (name === null ? ' class="baseline"' : '') + '><th scope="row">' +
+      esc(name ?? 'Baseline') + '</th>' + scenarios.map(s => metricCell(s, metric, name)).join('') + '</tr>');
+    return '<tbody><tr><th class="metric" scope="rowgroup" colspan="' + (scenarios.length + 1) + '">' +
+      esc(title) + '</th></tr>' + rows.join('') + '</tbody>';
+  });
+  return '<div class="scroll"><table>' + columns + groups.join('') + '</table></div>';
+}
+
+function profile(scenarios, characterDetails, duplicateLabel) {
+  const first = scenarios[0];
+  const details = sharedDetails(scenarios);
+  const title = [first.variant ? first.baseline : "", first.variant && !first.buildId ? '' : first.build || 'Original talents', duplicateLabel ? first.buildId || first.profileId : '']
+    .filter(Boolean).join(' · ');
+  return '<section class="profile"><header class="profile-header"><h3>' + esc(title) + '</h3>' +
+    subtitle(details.filter((value, i) => value !== characterDetails[i])) + '</header>' +
+    profileTable(scenarios, details) + '</section>';
+}
+
+const characters = groupBy(r.scenarios, s => s.characterId ?? JSON.stringify([s.character || s.baseline, s.spec]));
+const characterName = s => s.character || s.baseline;
+$('results').innerHTML = characters.map((scenarios, i) => {
+  const first = scenarios[0];
+  const repeatedName = characters.some((other, j) => i !== j && characterName(first) === characterName(other[0]));
+  const details = sharedDetails(scenarios);
+  const builds = groupBy(scenarios, s => s.profileId ?? s.build ?? '');
+  return '<section class="character"><header class="character-header"><h2>' + esc(characterName(first)) + '</h2>' +
+    subtitle([repeatedName ? first.characterId || first.spec : '', ...details]) + '</header><div class="profiles">' +
+    builds.map((group, j) => profile(group, details, builds.some((other, k) =>
+      j !== k && group[0].variant === other[0].variant && group[0].build === other[0].build))).join('') + '</div></section>';
+}).join('');
+
+document.querySelectorAll('.profiles').forEach(group => {
+  let widest = 0;
+  group.querySelectorAll('.profile table').forEach(table => {
+    const copy = table.cloneNode(true);
+    Object.assign(copy.style, {position:'fixed', visibility:'hidden', width:'max-content', left:'-100000px', top:'0'});
+    document.body.appendChild(copy);
+    widest = Math.max(widest, copy.getBoundingClientRect().width + 2);
+    copy.remove();
+  });
+  if (widest) group.style.setProperty('--profile-width', Math.ceil(widest) + 'px');
+});
+document.querySelectorAll('a[data-scenario]').forEach(link => link.onclick = event => {
+  if (!window.labBridge) return;
+  event.preventDefault();
+  window.labBridge('open|' + r.id + '|' + link.dataset.scenario);
+});
+</script>
+</body></html>

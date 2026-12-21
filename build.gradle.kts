@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "lab.simc"
-version = "1.3.1"
+version = "1.4.0"
 
 repositories {
     mavenCentral()
@@ -15,7 +15,8 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        intellijIdea("2026.2.4")
+        val ideaHome = providers.gradleProperty("ideaHome").orNull
+        if (ideaHome == null) intellijIdea("2026.2.4") else local(ideaHome)
         bundledPlugin("com.intellij.modules.jcef")
         pluginVerifier()
     }
@@ -25,10 +26,10 @@ java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 
 val assets = layout.buildDirectory.dir("generated/labAssets")
 val prepareAssets by tasks.registering(Exec::class) {
-    inputs.files("LICENSE", "THIRD_PARTY.md", "Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/report.html",
-        "src/viewer/plugin.xml", "src/viewer/pluginIcon.svg", "SimCTools/config.ini", "SimCTools/apl-lab.marker", ".gitignore")
-    inputs.dir("src/viewer/colorSchemes")
-    inputs.dir("Suite")
+    inputs.files("LICENSE", "THIRD_PARTY.md", "Build.cmd", "PrepareAssets.ps1", "src/SuiteRun.cs", "src/Scheduler.cs", "src/Replay.cs", "src/Controls.cs", "src/report.html",
+        "src/viewer/plugin.xml", "src/viewer/pluginIcon.svg", "src/viewer/catalog.txt", "template.txt")
+    inputs.file("examples/Guardian/.gitignore")
+    inputs.dir("examples/Guardian")
     outputs.dir(assets)
     outputs.file("SimCTools/SuiteRun.exe")
     commandLine("pwsh", "-NoProfile", "-File", "PrepareAssets.ps1", "-Destination", assets.get().asFile)

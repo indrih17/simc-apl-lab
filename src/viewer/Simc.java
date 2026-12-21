@@ -30,38 +30,57 @@ public final class Simc {
         public Icon getIcon(){return com.intellij.icons.AllIcons.FileTypes.Config;}
     }
     enum Kind {
-        KEY("Action parameter or equipment slot"),
-        CONDITION("Condition keyword"),
-        LIST("Action list"),
-        SPELL("Action"),
-        DOMAIN("Expression prefix"),
-        NAME("Identifier"),
-        FIELD("Property"),
-        VALUE("Expression value"),
-        NUMBER("Number"),
-        CLASS("Player class"),
-        OPTION_KEY("Profile or item option"),
-        MACRO("Macro"),
-        QUOTED("Quoted string"),
-        STRING("Profile value"),
-        LOGIC("Logical operator"),
-        OP("Operator"),
-        COMMENT("Comment"),
-        HEAD("Action header"), DELIM("Separator"),
-        LP("Parentheses"),RP,
-        LP2("Nested parentheses"),RP2,
-        LP3("Third-level parentheses"),RP3,
-        LP4("Fourth-level parentheses"),RP4,
-        LP5("Fifth-level parentheses"),RP5,
-        LP6("Sixth-level parentheses"),RP6,
-        LB,RB,LC,RC,SEP("Expression punctuation");
+        KEY("Action parameter or equipment slot", 0x656A71, 0x7CC8F0),
+        CONDITION("Condition keyword", 0x365C7B, 0x7CC8F0),
+        LIST("Action list", 0x484E55, 0xFFBB33),
+        SPELL("Action", 0x80561E, 0x00D9F7),
+        DOMAIN("Expression prefix", 0x60656C, 0xE0E0E0),
+        NAME("Identifier", 0x30353B, 0xE0E0E0),
+        FIELD("Property", 0x51575D, 0xE0E0E0),
+        VALUE("Expression value", 0x30353B, 0xE0E0E0),
+        NUMBER("Number", 0x30353B, 0xF8C555),
+        CLASS("Player class", 0x005D90, 0x00D9F7),
+        OPTION_KEY("Profile or item option", 0x704398, 0xC4A0FF),
+        MACRO("Macro", 0x993561, 0xF58CBA),
+        QUOTED("Quoted string", 0x167045, 0x00FF88),
+        STRING("Profile value", 0x30353B, 0xE0E0E0),
+        LOGIC("Logical operator", 0x414951, 0xFF6070),
+        OP("Operator", 0x666B70, 0xFF6070),
+        COMMENT("Comment", 0x707579, 0x7A8A80),
+        HEAD("Action header", 0x80561E, 0xFFBB33),
+        DELIM("Separator", 0x666B70, 0xA0A0A0),
+        LP("Parentheses", 0x80561E, 0xFFD700),
+        RP,
+        LP2("Nested parentheses", 0x84318B, 0xDA70D6),
+        RP2,
+        LP3("Third-level parentheses", 0x005D90, 0x00D9F7),
+        RP3,
+        LP4("Fourth-level parentheses", 0x357000, 0x7FFF00),
+        RP4,
+        LP5("Fifth-level parentheses", 0xA44600, 0xFF8C42),
+        RP5,
+        LP6("Sixth-level parentheses", 0xA22065, 0xFF69B4),
+        RP6,
+        LB,
+        RB,
+        LC,
+        RC,
+        SEP("Expression punctuation", 0x30353B, 0xE0E0E0);
+
         final IElementType token=new IElementType("SIMC_"+name(),LANG);
         final String label;
         final TextAttributesKey[] keys;
         Kind(){label=null;keys=TextAttributesKey.EMPTY_ARRAY;}
-        Kind(String label){
+        Kind(String label, int light, int dark){
             this.label=label;
-            keys=new TextAttributesKey[]{TextAttributesKey.createTextAttributesKey("SIMC_RAIDBOTS_"+name())};
+            int style = switch (name()) {
+                case "COMMENT" -> java.awt.Font.ITALIC;
+                case "SPELL", "HEAD", "LIST" -> java.awt.Font.BOLD;
+                default -> java.awt.Font.PLAIN;
+            };
+            var attributes = new com.intellij.openapi.editor.markup.TextAttributes(
+                new com.intellij.ui.JBColor(light, dark), null, null, null, style);
+            keys=new TextAttributesKey[]{TextAttributesKey.createTextAttributesKey("SIMC_RAIDBOTS_"+name(), attributes)};
         }
     }
 

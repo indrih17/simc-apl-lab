@@ -26,16 +26,27 @@ public final class EngineSettings extends AnAction {
         return link;
     }
 
-    static Path resolveForRun(Project project, String mode) throws IOException, com.intellij.execution.RunCanceledByUserException {
+    static Path defaultEngine(Project project)throws IOException {
+        return LabFiles.engine(Path.of(project.getBasePath()),store().getValue(key(project),""),global());
+    }
+    static EngineCatalog.Engine resolve(Project project,String id)throws IOException,com.intellij.execution.RunCanceledByUserException {
+        if(!id.isEmpty())return EngineCatalog.find(EngineCatalog.load(EngineCatalog.location()),id);
+        Path path=resolveForRun(project);
+        try{
+            for(var e:EngineCatalog.load(EngineCatalog.location()))if(e.path().equals(path))return e;
+        }catch(IOException ignored){}
+        return new EngineCatalog.Engine("",path.getFileName().toString(),path);
+    }
+    static Path resolveForRun(Project project) throws IOException, com.intellij.execution.RunCanceledByUserException {
         String local = store().getValue(key(project), "");
         String shared = global();
         Path engine = LabFiles.engineForRun(Path.of(project.getBasePath()), local, shared,
-            () -> prompt(project, mode, local, shared));
+            () -> prompt(project, local, shared));
         if (engine == null) throw new com.intellij.execution.RunCanceledByUserException();
         return engine;
     }
 
-    private static Path prompt(Project project, String mode, String local, String shared) {
+    private static Path prompt(Project project, String local, String shared) {
         String previous = local.isBlank() ? shared : local;
         String candidate = LabFiles.suggest();
         var result = new java.util.concurrent.atomic.AtomicReference<Path>();
@@ -46,7 +57,7 @@ public final class EngineSettings extends AnAction {
                 final JCheckBox useDefault = new JCheckBox("Use as default for all projects", local.isBlank());
                 {
                     setTitle("Choose SimulationCraft Engine");
-                    setOKButtonText("Run " + (mode.equals("full") ? "Full" : "Quick"));
+                    setOKButtonText("Run");
                     init();
                 }
                 @Override protected JComponent createCenterPanel() {
@@ -104,7 +115,8 @@ public final class EngineSettings extends AnAction {
         DialogWrapper dialog = new DialogWrapper(project) {
             final TextFieldWithBrowseButton shared = field(project, "exe", global());
             final TextFieldWithBrowseButton local = field(project, "exe", store().getValue(key(project), ""));
-            { setTitle("SimulationCraft Engine"); init(); }
+            final EngineManager manager = new EngineManager(project);
+            { setTitle("SimulationCraft Engines"); init(); }
             @Override protected JComponent createCenterPanel() {
                 JButton detect = new JButton("Find simc.exe");
                 detect.addActionListener(e -> {
@@ -113,6 +125,9 @@ public final class EngineSettings extends AnAction {
                     else Messages.showInfoMessage(project, "Browse to your SimulationCraft CLI executable.", "No Installation Found");
                 });
                 return FormBuilder.createFormBuilder()
+                    .addComponent(new JBLabel("Named engines for individual simulations"))
+                    .addComponent(manager)
+                    .addSeparator()
                     .addLabeledComponent("Default for all projects", shared)
                     .addComponentToRightColumn(detect)
                     .addComponentToRightColumn(downloadLink())
@@ -127,6 +142,7 @@ public final class EngineSettings extends AnAction {
                 return null;
             }
             @Override protected void doOKAction() {
+                try { manager.save(); } catch(IOException ex){setErrorText(ex.getMessage());return;}
                 save(project, shared.getText().trim(), true);
                 save(project, local.getText().trim(), false);
                 if (Reports.ours(project) && com.intellij.execution.RunManager.getInstance(project)

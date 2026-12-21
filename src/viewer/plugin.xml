@@ -1,33 +1,46 @@
 <idea-plugin url="https://github.com/indrih17/simc-apl-lab">
   <id>lab.simc.reports</id>
   <name>SimC APL Lab</name>
-  <version>1.3.1</version>
+  <version>1.4.0</version>
   <vendor url="https://github.com/indrih17/simc-apl-lab">APL Lab</vendor>
   <idea-version since-build="262" until-build="262.*"/>
   <description><![CDATA[
-    <p>Edit and compare SimulationCraft action priority lists (APLs) on Windows.</p>
-    <ul>
-      <li>Open any .simc file for syntax highlighting, folding and matching references.</li>
-      <li>Create a workspace with a Guardian Druid example or import your own action list.</li>
-      <li>Run Quick or Full simulations across target counts, fight durations and a dungeon route.</li>
-      <li>Compare total DPS and priority target DPS in the APL Lab panel.</li>
-    </ul>
-    <p>To start, choose File &gt; New &gt; Project &gt; SimC APL Lab. Simulations use the bundled Windows runner and your own SimulationCraft CLI (simc.exe). Change the executable under Tools &gt; SimulationCraft Engine. Editing works without the simulator.</p>
-    <p><a href="https://github.com/indrih17/simc-apl-lab#readme">Setup and examples</a> | <a href="https://github.com/indrih17/simc-apl-lab/issues">Report an issue</a></p>
+<p><b>Edit and compare SimulationCraft APLs.</b> See how a change to your World of Warcraft action priority list (APL) affects total DPS and priority-target DPS across raid fights and Mythic+ routes.</p>
+<ul>
+  <li><b>Edit</b> .simc files with code completion and inline help. Download optional WoW data to inspect spells, gear, raid buffs and talent trees.</li>
+  <li><b>Test</b> multiple characters and scenarios in one run. Try raid fights with one to five targets, King's Rest, Murder Row or Murder Row +24. Choose Live or PTR.</li>
+  <li><b>Compare</b> results side by side, open detailed reports and rerun a saved snapshot.</li>
+</ul>
+<p><b>Getting started on Windows</b><br>
+Open a .simc file or choose <b>File &gt; New &gt; Project &gt; SimC APL Lab</b> for a Guardian Druid example. Editing works without SimulationCraft. To run simulations, select your own simc.exe under <b>Tools &gt; SimulationCraft Engine</b>.</p>
+<p><a href="https://github.com/indrih17/simc-apl-lab#readme">Setup and examples</a> · <a href="https://github.com/indrih17/simc-apl-lab/issues">Report an issue</a></p>
   ]]></description>
-  <change-notes><![CDATA[Updated project creation, run configurations, the report panel and syntax highlighting to use current IntelliJ Platform APIs. Existing color keys and workspace settings are preserved.]]></change-notes>
+  <change-notes><![CDATA[
+<ul>
+  <li>New projects include three Mythic+ routes and five raid target counts. Existing projects keep their files.</li>
+  <li>Compare profiles within a run, resume interrupted simulations and rerun saved inputs.</li>
+  <li>Save scenario selections, thread counts and iterations for each simulation. Preview CPU use and estimated duration before you start.</li>
+  <li>Inspect spells, gear, consumables and raid buffs in the editor. View and edit talent trees. Manage optional downloads and automatic cache updates under Settings &gt; Tools &gt; SimC APL Lab &gt; WoW Data.</li>
+</ul>
+  ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.jcef</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <additionalTextAttributes scheme="Default" file="colorSchemes/SimcLight.xml"/>
-    <additionalTextAttributes scheme="Darcula" file="colorSchemes/SimcDark.xml"/>
-    <additionalTextAttributes scheme="Light" file="colorSchemes/SimcLight.xml"/>
-    <additionalTextAttributes scheme="Dark" file="colorSchemes/SimcDark.xml"/>
+    <applicationConfigurable parentId="tools" id="lab.simc.settings" displayName="SimC APL Lab" instance="lab.simc.WowSettings$Lab" dynamic="true"/>
     <newProjectWizard.generator implementation="lab.simc.LabWizard"/>
     <configurationType implementation="lab.simc.LabRun$Type"/>
+    <postStartupActivity implementation="lab.simc.LabRun$Startup"/>
     <fileType name="SimulationCraft" language="SimulationCraft" implementationClass="lab.simc.Simc$Type" fieldName="INSTANCE" extensions="simc"/>
     <lang.parserDefinition language="SimulationCraft" implementationClass="lab.simc.Simc$Definition"/>
     <lang.syntaxHighlighterFactory language="SimulationCraft" implementationClass="lab.simc.Simc$Factory"/>
+    <annotator language="SimulationCraft" implementationClass="lab.simc.SimcDiagnostics"/>
+    <platform.backend.documentation.targetProvider implementation="lab.simc.SimcDocumentation" order="first"/>
+    <completion.contributor language="SimulationCraft" implementationClass="lab.simc.SimcItems" order="first"/>
+    <codeInsight.lineMarkerProvider language="SimulationCraft" implementationClass="lab.simc.SimcItems$Markers"/>
+    <lang.documentationProvider language="SimulationCraft" implementationClass="lab.simc.SimcItems$Docs"/>
+    <typedHandler implementation="lab.simc.SimcItems$Popup"/>
+    <completion.contributor language="SimulationCraft" implementationClass="lab.simc.SimcCompletion"/>
+    <typedHandler implementation="lab.simc.SimcCompletion$Popup"/>
     <lang.commenter language="SimulationCraft" implementationClass="lab.simc.Simc$Comments"/>
     <lang.braceMatcher language="SimulationCraft" implementationClass="lab.simc.Simc$Pairs"/>
     <lang.foldingBuilder language="SimulationCraft" implementationClass="lab.simc.Simc$Folds"/>
@@ -39,7 +52,25 @@
     <listener class="lab.simc.Reports" topic="com.intellij.execution.ExecutionListener"/>
   </projectListeners>
   <actions>
+    <action id="SimcLab.WowData" class="lab.simc.WowData" text="SimC WoW Data...">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+    <action id="SimcLab.NewSimulation" class="lab.simc.Experiments$NewSimulation" text="New Simulation...">
+      <add-to-group group-id="MainToolbarRight" anchor="first"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+    <action id="SimcLab.EditSimulation" class="lab.simc.Experiments" text="Edit Simulation...">
+      <add-to-group group-id="MainToolbarRight" anchor="first"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+    <action id="SimcLab.Duplicate" class="lab.simc.Experiments$Duplicate" text="Copy Simulation...">
+      <add-to-group group-id="MainToolbarRight" anchor="after" relative-to-action="SimcLab.EditSimulation"/>
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
     <action id="SimcLab.Engine" class="lab.simc.EngineSettings" text="SimulationCraft Engine...">
+      <add-to-group group-id="ToolsMenu" anchor="last"/>
+    </action>
+    <action id="SimcLab.History" class="lab.simc.Reports$History" text="APL Lab Report History...">
       <add-to-group group-id="ToolsMenu" anchor="last"/>
     </action>
     <action id="SimcLab.Latest" class="lab.simc.Reports$Latest" text="Open Latest APL Lab Report"/>

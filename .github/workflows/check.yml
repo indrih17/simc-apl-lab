@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@v6
       - name: Check report interactions and render the demo
         shell: pwsh
-        run: .\tests\Preview.ps1
+        run: .\standalone\tests\Preview.ps1
       - uses: actions/upload-artifact@v6
         with:
           name: quick-report
-          path: build/preview/quick.png
+          path: standalone/build/preview/quick.png
           if-no-files-found: error
   windows:
     strategy:
@@ -35,13 +35,13 @@ jobs:
       - name: Compile and check missing engine feedback
         shell: pwsh
         run: |
-          .\Build.cmd
+          .\standalone\Build.cmd
           if ($LASTEXITCODE) { throw 'Runner build failed' }
-          .\tests\Smoke.ps1
+          .\standalone\tests\Smoke.ps1
       - name: Build plugin and run JetBrains Plugin Verifier
         shell: pwsh
         run: .\gradlew.bat --info buildPlugin verifyPlugin -PverifyIde=${{ matrix.ide }}
-      - name: Package clean templates
+      - name: Check packaged Guardian scenarios
         if: matrix.ide == 'IntellijIdea'
         shell: pwsh
         run: |
@@ -53,12 +53,17 @@ jobs:
           }
           if (@($jar).Count -ne 1) { throw 'Expected one plugin with the bundled runner' }
           Copy-Item $jar.FullName SimCTools/SimCReports.jar
-          .\Package.ps1
+          $archive = [IO.Compression.ZipFile]::OpenRead($jar.FullName)
+          try {
+            foreach ($path in Get-Content template.txt) {
+              if (!$archive.GetEntry("lab/assets/template/$path")) { throw "Missing $path" }
+            }
+          } finally { $archive.Dispose() }
       - uses: actions/upload-artifact@v6
         if: matrix.ide == 'IntellijIdea'
         with:
           name: SimC-APL-Lab
           path: |
             build/distributions/*.zip
-            build/SimC-APL-Lab-*.zip
+            docs/Guardian-Example.zip
             SimCTools/SimCReports.jar
